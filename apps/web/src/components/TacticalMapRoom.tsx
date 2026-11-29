@@ -42,6 +42,9 @@ interface TacticalMapRoomProps {
     rectRotation?: number;
     polygonPoints?: Array<[number, number]>;
     revealSeekersOnMap?: boolean;
+    liveLocationIntelligence?: boolean;
+    locationRefreshTier?: 'EASY' | 'NORMAL' | 'HARD' | 'EXTREME' | 'CUSTOM';
+    locationRefreshIntervalSec?: number;
   }) => void;
 }
 
@@ -71,6 +74,9 @@ export const TacticalMapRoom: React.FC<TacticalMapRoomProps> = React.memo(({
   const [polygonPoints, setPolygonPoints] = useState<Array<[number, number]>>([]);
   const [isDrawingPolygon, setIsDrawingPolygon] = useState(false);
   const [revealSeekersOnMap, setRevealSeekersOnMap] = useState<boolean>(true);
+  const [liveLocationIntelligence, setLiveLocationIntelligence] = useState<boolean>(true);
+  const [locationRefreshTier, setLocationRefreshTier] = useState<'EASY' | 'NORMAL' | 'HARD' | 'EXTREME' | 'CUSTOM'>('NORMAL');
+  const [locationRefreshIntervalSec, setLocationRefreshIntervalSec] = useState<number>(10);
 
   // Players live radar in Host workstation
   const [runners, setRunners] = useState<MapMarker[]>([]);
@@ -213,6 +219,9 @@ export const TacticalMapRoom: React.FC<TacticalMapRoomProps> = React.memo(({
           rectRotation,
           polygonPoints: shape === 'POLYGON' ? polygonPoints : undefined,
           revealSeekersOnMap,
+          liveLocationIntelligence,
+          locationRefreshTier,
+          locationRefreshIntervalSec,
         });
         createdGameId = res.game?.id || res.id || res.gameId;
       } else {
@@ -223,6 +232,9 @@ export const TacticalMapRoom: React.FC<TacticalMapRoomProps> = React.memo(({
           rectRotation,
           polygonPoints: shape === 'POLYGON' ? polygonPoints : undefined,
           revealSeekersOnMap,
+          liveLocationIntelligence,
+          locationRefreshTier,
+          locationRefreshIntervalSec,
         }).catch(() => {});
       }
 
@@ -242,6 +254,9 @@ export const TacticalMapRoom: React.FC<TacticalMapRoomProps> = React.memo(({
         rectRotation,
         polygonPoints: shape === 'POLYGON' ? polygonPoints : undefined,
         revealSeekersOnMap,
+        liveLocationIntelligence,
+        locationRefreshTier,
+        locationRefreshIntervalSec,
       });
     } catch (err: any) {
       setNotification(err.message || 'Failed to initialize match configuration.');
@@ -786,6 +801,82 @@ export const TacticalMapRoom: React.FC<TacticalMapRoomProps> = React.memo(({
                   />
                 </button>
               </div>
+            </div>
+
+            {/* LIVE LOCATION INTELLIGENCE (HOST MATCH SETTINGS ONLY) */}
+            <div className="pt-2 border-t-2 border-dashed border-[#CBD5E1] dark:border-[#475569] space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-heading font-bold text-[#18181B] dark:text-[#F8FAFC] block">
+                    Live Location Intelligence
+                  </span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                    Periodic radar updates ({locationRefreshIntervalSec}s • {locationRefreshTier})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLiveLocationIntelligence(!liveLocationIntelligence)}
+                  className={`w-12 h-7 rounded-full border-2 border-[#18181B] dark:border-[#475569] transition-colors relative cursor-pointer ${
+                    liveLocationIntelligence ? 'bg-[#4285F4]' : 'bg-[#E2E8F0] dark:bg-[#334155]'
+                  }`}
+                >
+                  <div
+                    className={`w-4 h-4 rounded-full bg-white border border-[#18181B] shadow-sm absolute top-1 transition-transform ${
+                      liveLocationIntelligence ? 'left-6' : 'left-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {liveLocationIntelligence && (
+                <div className="space-y-2 pt-1">
+                  <div className="grid grid-cols-4 gap-1">
+                    {[
+                      { tier: 'EASY', label: 'Easy (3s)', sec: 3 },
+                      { tier: 'NORMAL', label: 'Norm (10s)', sec: 10 },
+                      { tier: 'HARD', label: 'Hard (20s)', sec: 20 },
+                      { tier: 'EXTREME', label: 'Ext (30s)', sec: 30 },
+                    ].map((item) => (
+                      <button
+                        key={item.tier}
+                        type="button"
+                        onClick={() => {
+                          setLocationRefreshTier(item.tier as any);
+                          setLocationRefreshIntervalSec(item.sec);
+                        }}
+                        className={`py-1 rounded-lg text-[10px] font-mono font-bold border transition cursor-pointer ${
+                          locationRefreshTier === item.tier
+                            ? 'bg-[#4285F4] text-white border-[#18181B] shadow-xs'
+                            : 'bg-[#FAF8F5] dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border-[#CBD5E1] dark:border-[#334155]'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8] mb-1">
+                      <span>Custom Refresh:</span>
+                      <span className="font-bold text-[#4285F4]">{locationRefreshIntervalSec}s</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={3}
+                      max={60}
+                      step={1}
+                      value={locationRefreshIntervalSec}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setLocationRefreshIntervalSec(val);
+                        setLocationRefreshTier('CUSTOM');
+                      }}
+                      className="w-full accent-[#4285F4] cursor-pointer"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

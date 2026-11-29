@@ -118,7 +118,13 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
         !ann.partyId
       ) {
         setAnnouncements((prev) => {
-          if (prev.some((a) => a.id === ann.id)) return prev;
+          // Replace matching optimistic announcement or duplicate
+          const existingIdx = prev.findIndex((a) => a.id === ann.id || (a.id.startsWith('opt-') && a.message === ann.message));
+          if (existingIdx !== -1) {
+            const next = [...prev];
+            next[existingIdx] = ann;
+            return next;
+          }
           return [...prev, ann];
         });
         if (activeTab !== 'ANNOUNCEMENTS') {
@@ -170,12 +176,12 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
                 id: n.id,
                 partyId: partyId,
                 matchId: matchId || partyId,
-                authorUserId: 'system',
-                authorDisplayName: 'SYSTEM / ' + (n.type || 'NOTICE'),
-                title: n.title,
-                content: n.body,
+                senderUserId: 'system',
+                senderDisplayName: 'SYSTEM / ' + (n.type || 'NOTICE'),
+                announcementType: n.type === 'HOST_ANNOUNCEMENT' ? 'HOST' : n.type === 'ELIMINATION' ? 'ELIMINATION' : n.type === 'WARNING' ? 'WARNING' : 'SYSTEM',
+                message: `${n.title ? n.title + ': ' : ''}${n.body || ''}`,
+                metadata: {},
                 createdAt: new Date(n.timestamp).toISOString(),
-                priority: n.type === 'CRITICAL' || n.type === 'ELIMINATION' ? 'URGENT' : 'NORMAL',
               } as any);
             }
           });
@@ -278,6 +284,22 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
 
     setIsSending(true);
     setAnnouncementInput('');
+
+    // Optimistic UI append for instant response
+    const optimisticId = 'opt-ann-' + Date.now();
+    const optimisticAnn: PartyAnnouncement = {
+      id: optimisticId,
+      partyId,
+      matchId: matchId || partyId,
+      senderUserId: currentUserId,
+      senderDisplayName: 'COMMAND (Host)',
+      announcementType: 'HOST',
+      message: clean,
+      metadata: {},
+      createdAt: new Date().toISOString(),
+    };
+    setAnnouncements((prev) => [...prev, optimisticAnn]);
+
     try {
       // 1. Authoritative Colyseus host announcement broadcast
       const room = colyseus.getCurrentRoom();
@@ -302,8 +324,9 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
       });
       if (res?.announcement) {
         setAnnouncements((prev) => {
-          if (prev.some((a) => a.id === res.announcement.id)) return prev;
-          return [...prev, res.announcement];
+          const filtered = prev.filter((a) => a.id !== optimisticId);
+          if (filtered.some((a) => a.id === res.announcement.id)) return filtered;
+          return [...filtered, res.announcement];
         });
       }
     } catch (err: any) {

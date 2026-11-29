@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 import { TacticalMap } from './TacticalMap';
+import { DeveloperHelpPanel } from './DeveloperHelpPanel';
 import {
   Compass,
   Play,
@@ -236,6 +237,9 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
           </button>
         </div>
       )}
+
+      {/* Developer Help & Architecture Diagnostic Panel */}
+      <DeveloperHelpPanel />
 
       {/* Two Primary Action Pillars: Host Game vs Join Game */}
       <div className="grid md:grid-cols-2 gap-6">

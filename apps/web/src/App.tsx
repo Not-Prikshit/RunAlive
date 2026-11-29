@@ -55,6 +55,9 @@ export function App() {
     rectRotation?: number;
     polygonPoints?: Array<[number, number]>;
     revealSeekersOnMap?: boolean;
+    liveLocationIntelligence?: boolean;
+    locationRefreshTier?: 'EASY' | 'NORMAL' | 'HARD' | 'EXTREME' | 'CUSTOM';
+    locationRefreshIntervalSec?: number;
   } | null>(null);
   const [isJournalOpen, setIsJournalOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -107,6 +110,9 @@ export function App() {
     rectRotation?: number;
     polygonPoints?: Array<[number, number]>;
     revealSeekersOnMap?: boolean;
+    liveLocationIntelligence?: boolean;
+    locationRefreshTier?: 'EASY' | 'NORMAL' | 'HARD' | 'EXTREME' | 'CUSTOM';
+    locationRefreshIntervalSec?: number;
   }) => {
     setActiveGameId(params.gameId);
     setMatchPerimeter({
@@ -119,6 +125,9 @@ export function App() {
       rectRotation: params.rectRotation,
       polygonPoints: params.polygonPoints,
       revealSeekersOnMap: params.revealSeekersOnMap ?? true,
+      liveLocationIntelligence: params.liveLocationIntelligence ?? true,
+      locationRefreshTier: params.locationRefreshTier ?? 'NORMAL',
+      locationRefreshIntervalSec: params.locationRefreshIntervalSec ?? 10,
     });
     setCurrentView('lobby');
   };
