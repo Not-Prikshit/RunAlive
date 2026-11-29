@@ -184,6 +184,6 @@ export interface PartyAnnouncement {
   senderDisplayName?: string | null;
   announcementType: 'SYSTEM' | 'HOST' | 'EVENT' | 'WARNING' | 'ELIMINATION';
   message: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   createdAt: string;
 }
