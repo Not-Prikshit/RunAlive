@@ -175,6 +175,18 @@ export function App() {
           </div>
 
           <div className="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0">
+            {/* Dynamic Git Commit Tracker Badge */}
+            <div
+              className="flex items-center space-x-1 px-2 py-1 bg-[#F1F5F9] dark:bg-[#0F172A] border-2 border-[#0F172A] dark:border-[#475569] rounded-xl text-[10px] font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] shadow-[2px_2px_0px_#0F172A] dark:shadow-[2px_2px_0px_#020617]"
+              title={`Built commit SHA: ${typeof __RUNALIVE_COMMIT_SHA__ !== 'undefined' ? __RUNALIVE_COMMIT_SHA__ : 'HEAD'}`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6] animate-pulse" />
+              <span className="text-[#64748B] dark:text-[#94A3B8] hidden sm:inline">BUILD:</span>
+              <span className="text-[#2563EB] dark:text-[#60A5FA]">
+                {typeof __RUNALIVE_COMMIT_SHA__ !== 'undefined' ? __RUNALIVE_COMMIT_SHA__ : 'HEAD'}
+              </span>
+            </div>
+
             {/* Field Journal Button */}
             <button
               onClick={() => setIsJournalOpen(true)}
