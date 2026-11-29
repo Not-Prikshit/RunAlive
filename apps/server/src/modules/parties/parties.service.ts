@@ -544,7 +544,7 @@ export async function startMatchFromParty(
         [createdGame.id, hostUserId]
       );
     } else if (runnerCount === 0) {
-      const nonHost = activeMembers.find((m) => m.userId !== hostUserId);
+      const nonHost = activeMembers.find((m: { userId: string }) => m.userId !== hostUserId);
       if (nonHost) {
         await query(
           `UPDATE game_players SET role = 'RUNNER' WHERE game_id = $1 AND user_id = $2`,
