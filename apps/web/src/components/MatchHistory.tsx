@@ -139,9 +139,9 @@ export const MatchHistory: React.FC<MatchHistoryProps> = React.memo(({ onBack, o
 
                 <h2 className="text-lg font-heading font-black text-[#18181B] dark:text-white">{m.name}</h2>
 
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                   Win Condition:{' '}
-                  <span className="font-mono font-bold text-[#18181B]">
+                  <span className="font-mono font-bold text-[#18181B] dark:text-white">
                     {m.winReason === 'ROUND_TIME_EXPIRED'
                       ? 'Safe Zone Timer Expired • Runners Evaded Capture'
                       : m.winReason === 'ALL_RUNNERS_CAUGHT'
@@ -151,17 +151,17 @@ export const MatchHistory: React.FC<MatchHistoryProps> = React.memo(({ onBack, o
                 </p>
               </div>
 
-              <div className="flex items-center space-x-4 border-t-2 md:border-t-0 md:border-l-2 border-dashed border-[#CBD5E1] pt-3 md:pt-0 md:pl-5 shrink-0 text-xs font-mono text-[#64748B]">
+              <div className="flex items-center space-x-4 border-t-2 md:border-t-0 md:border-l-2 border-dashed border-[#CBD5E1] dark:border-[#475569] pt-3 md:pt-0 md:pl-5 shrink-0 text-xs font-mono text-[#64748B] dark:text-[#94A3B8]">
                 <div className="flex items-center space-x-1.5">
                   <Clock className="w-4 h-4 text-[#FBBC04]" />
-                  <span className="text-[#18181B] font-bold">
+                  <span className="text-[#18181B] dark:text-white font-bold">
                     {Math.round((m.totalDurationSeconds || 900) / 60)} mins
                   </span>
                 </div>
 
                 <div className="flex items-center space-x-1.5">
-                  <Users className="w-4 h-4 text-[#4285F4]" />
-                  <span className="text-[#18181B] font-bold">{m.playersCount || 4} Players</span>
+                  <Users className="w-4 h-4 text-[#4285F4] dark:text-[#93C5FD]" />
+                  <span className="text-[#18181B] dark:text-white font-bold">{m.playersCount || 4} Players</span>
                 </div>
               </div>
             </div>

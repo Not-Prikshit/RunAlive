@@ -268,24 +268,24 @@ export const TacticalMapRoom: React.FC<TacticalMapRoomProps> = React.memo(({
   return (
     <div className="max-w-7xl mx-auto space-y-4">
       {/* Top Workstation Bar */}
-      <div className="comic-card bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-[4px_4px_0px_#18181B] relative paper-tape">
+      <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#18181B] dark:border-[#475569] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-[4px_4px_0px_#18181B] dark:shadow-[4px_4px_0px_#020617] relative paper-tape">
         <div className="flex items-center space-x-3.5">
           <button
             onClick={onBack}
-            className="p-2.5 bg-white hover:bg-[#F8FAFC] border-2 border-[#18181B] text-[#18181B] rounded-xl shadow-[2.5px_2.5px_0px_#18181B] active:translate-y-0.5 transition cursor-pointer"
+            className="p-2.5 bg-white dark:bg-[#0F172A] hover:bg-[#F8FAFC] border-2 border-[#18181B] dark:border-[#475569] text-[#18181B] dark:text-white rounded-xl shadow-[2.5px_2.5px_0px_#18181B] dark:shadow-[2.5px_2.5px_0px_#020617] active:translate-y-0.5 transition cursor-pointer"
             title="Back to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="inline-block comic-stamp bg-[#E8F0FE] text-[#4285F4] border-[#18181B] text-[10px]">
+              <span className="inline-block comic-stamp bg-[#E8F0FE] dark:bg-[#1E3A8A] text-[#4285F4] dark:text-[#93C5FD] border-[#18181B] dark:border-[#475569] text-[10px]">
                 ✦ HOST WORKSTATION
               </span>
-              <span className="text-[#CBD5E1] hidden sm:inline">|</span>
-              <span className="text-[11px] font-mono text-[#64748B] hidden sm:inline">PERIMETER & RULES SETUP</span>
+              <span className="text-[#CBD5E1] dark:text-[#475569] hidden sm:inline">|</span>
+              <span className="text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] hidden sm:inline">PERIMETER & RULES SETUP</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-heading font-black text-[#18181B] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-heading font-black text-[#18181B] dark:text-white tracking-tight">
               Host Match Configuration
             </h1>
           </div>

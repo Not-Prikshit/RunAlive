@@ -1294,7 +1294,7 @@ export const GameView: React.FC<GameViewProps> = React.memo(({ gameId, perimeter
                 </p>
                 <button
                   onClick={() => setCaptureModalState({ isOpen: false, stage: 'IDLE' })}
-                  className="w-full py-2.5 bg-white hover:bg-[#F8FAFC] border-2 border-[#18181B] rounded-xl text-xs font-heading font-bold text-[#18181B] shadow-[2px_2px_0px_#18181B] mt-2 cursor-pointer"
+                  className="w-full py-2.5 bg-white dark:bg-[#1E293B] hover:bg-[#F8FAFC] border-2 border-[#18181B] dark:border-[#475569] rounded-xl text-xs font-heading font-bold text-[#18181B] dark:text-white shadow-[2px_2px_0px_#18181B] dark:shadow-[2px_2px_0px_#020617] mt-2 cursor-pointer"
                 >
                   DISMISS
                 </button>

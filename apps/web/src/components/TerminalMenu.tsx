@@ -186,11 +186,11 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
       <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#0F172A] dark:border-[#475569] p-6 sm:p-8 shadow-[5px_5px_0px_#0F172A] dark:shadow-[5px_5px_0px_#020617] relative paper-tape">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center space-x-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#FBBF24] border-[2.5px] border-[#0F172A] shadow-[3px_3px_0px_#0F172A] flex items-center justify-center font-heading font-black text-2xl text-[#0F172A] transform -rotate-2">
+            <div className="w-14 h-14 rounded-2xl bg-[#FBBF24] border-[2.5px] border-[#0F172A] dark:border-[#475569] shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617] flex items-center justify-center font-heading font-black text-2xl text-[#0F172A] transform -rotate-2">
               {currentDisplayName.slice(0, 2).toUpperCase()}
             </div>
             <div>
-              <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-[#064E3B] border border-[#0F172A] dark:border-[#475569] text-[10px] font-heading font-bold text-[#059669] dark:text-[#A7F3D0] mb-1">
+              <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-[#064E3B] border border-[#0F172A] dark:border-[#34D399] text-[10px] font-heading font-bold text-[#059669] dark:text-[#A7F3D0] mb-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
                 <span>OPERATOR VERIFIED // READY TO PLAY</span>
               </div>
@@ -198,7 +198,7 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
                 Welcome back,{' '}
                 <span className="marker-highlight-yellow text-[#0F172A] dark:text-white">{currentDisplayName}</span>!
               </h1>
-              <p className="text-xs font-mono text-[#475569] dark:text-[#94A3B8] mt-0.5">
+              <p className="text-xs font-mono text-[#475569] dark:text-[#CBD5E1] mt-0.5">
                 {user?.email || 'player@runalive.app'}
               </p>
             </div>
@@ -254,11 +254,11 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
               ✦ CREATE NEW ARENA
             </div>
             <h2 className="text-xl sm:text-2xl font-heading font-black text-[#0F172A] dark:text-white mt-1">Host a Game</h2>
-            <p className="text-xs text-[#334155] dark:text-[#94A3B8] mt-1 leading-relaxed">
+            <p className="text-xs text-[#334155] dark:text-[#CBD5E1] mt-1 leading-relaxed">
               Design playing perimeters (circle, box, or custom polygon), set round parameters, balance teams, and supervise live matches.
             </p>
 
-            <div className="mt-5 p-3.5 bg-[#F1F5F9] dark:bg-[#0F172A] rounded-xl border-2 border-[#0F172A] dark:border-[#475569] text-xs text-[#334155] dark:text-[#94A3B8] space-y-2">
+            <div className="mt-5 p-3.5 bg-[#F1F5F9] dark:bg-[#0F172A] rounded-xl border-2 border-[#0F172A] dark:border-[#475569] text-xs text-[#334155] dark:text-[#CBD5E1] space-y-2">
               <div className="flex justify-between">
                 <span>Perimeter Modes:</span>
                 <span className="text-[#0F172A] dark:text-white font-mono font-bold">Circle, Box, Polygon</span>
@@ -306,13 +306,13 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
               ✦ MULTIPLAYER ENTRY
             </div>
             <h2 className="text-xl sm:text-2xl font-heading font-black text-[#0F172A] dark:text-white mt-1">Join an Active Game</h2>
-            <p className="text-xs text-[#334155] dark:text-[#94A3B8] mt-1 leading-relaxed">
-              Enter the room invitation code (e.g. <span className="font-mono font-bold text-[#EF4444]">RUN-7K9PX2</span> or <span className="font-mono font-bold text-[#EF4444]">7K9PX2</span>) provided by your match host to join the lobby.
+            <p className="text-xs text-[#334155] dark:text-[#CBD5E1] mt-1 leading-relaxed">
+              Enter the room invitation code (e.g. <span className="font-mono font-bold text-[#EF4444] dark:text-[#F87171]">RUN-7K9PX2</span> or <span className="font-mono font-bold text-[#EF4444] dark:text-[#F87171]">7K9PX2</span>) provided by your match host to join the lobby.
             </p>
 
             <form onSubmit={handleJoin} className="mt-5 space-y-3">
               <div>
-                <label className="block text-xs font-heading font-bold text-[#0F172A] dark:text-[#F8FAFC] uppercase mb-1">
+                <label className="block text-xs font-heading font-bold text-[#0F172A] dark:text-white uppercase mb-1">
                   Match Invitation Code
                 </label>
                 <input
@@ -325,7 +325,7 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
                 />
               </div>
 
-              <div className="p-2.5 bg-[#F1F5F9] dark:bg-[#0F172A] rounded-xl border border-[#CBD5E1] dark:border-[#334155] text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center space-x-2">
+              <div className="p-2.5 bg-[#F1F5F9] dark:bg-[#0F172A] rounded-xl border border-[#CBD5E1] dark:border-[#334155] text-[11px] text-[#475569] dark:text-[#CBD5E1] flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full bg-[#2563EB] shrink-0" />
                 <span>Automatic check: validates match existence, roster limit, and room status.</span>
               </div>
@@ -353,7 +353,7 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
           </div>
           <div>
             <span className="font-heading font-black text-[#0F172A] dark:text-white text-sm block">Modern High-Res Maps</span>
-            <span className="text-[#475569] dark:text-[#94A3B8] text-[11px] mt-0.5 block leading-normal">
+            <span className="text-[#475569] dark:text-[#CBD5E1] text-[11px] mt-0.5 block leading-normal">
               Crisp vector street cartography & photorealistic satellite imagery with live GPS tracking.
             </span>
           </div>
@@ -365,7 +365,7 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
           </div>
           <div>
             <span className="font-heading font-black text-[#0F172A] dark:text-white text-sm block">Dynamic Play Perimeter</span>
-            <span className="text-[#475569] dark:text-[#94A3B8] text-[11px] mt-0.5 block leading-normal">
+            <span className="text-[#475569] dark:text-[#CBD5E1] text-[11px] mt-0.5 block leading-normal">
               Interactive draggable boundaries that compress inwards, focusing runners into strategic play areas.
             </span>
           </div>
@@ -377,7 +377,7 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
           </div>
           <div>
             <span className="font-heading font-black text-[#0F172A] dark:text-white text-sm block">Mutual Capture Protocol</span>
-            <span className="text-[#475569] dark:text-[#94A3B8] text-[11px] mt-0.5 block leading-normal">
+            <span className="text-[#475569] dark:text-[#CBD5E1] text-[11px] mt-0.5 block leading-normal">
               Dual player confirmation with strict 10-meter GPS proximity validation.
             </span>
           </div>
@@ -399,7 +399,7 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
 
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div>
-                <label className="block text-xs font-heading font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-heading font-bold text-[#0F172A] dark:text-white mb-1 uppercase tracking-wider">
                   Display Name
                 </label>
                 <input
@@ -412,14 +412,14 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
               </div>
 
               <div>
-                <label className="block text-xs font-heading font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1 uppercase tracking-wider">
+                <label className="block text-xs font-heading font-bold text-[#0F172A] dark:text-white mb-1 uppercase tracking-wider">
                   Operator Role
                 </label>
                 <input
                   type="text"
                   disabled
                   value="HOST / FIELD RUNNER"
-                  className="w-full bg-[#F1F5F9] dark:bg-[#0F172A] text-[#64748B] dark:text-[#94A3B8] text-xs px-3 py-2.5 rounded-xl border-2 border-[#CBD5E1] dark:border-[#334155] font-mono"
+                  className="w-full bg-[#F1F5F9] dark:bg-[#0F172A] text-[#64748B] dark:text-[#CBD5E1] text-xs px-3 py-2.5 rounded-xl border-2 border-[#CBD5E1] dark:border-[#334155] font-mono"
                 />
               </div>
 

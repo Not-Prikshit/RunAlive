@@ -164,7 +164,7 @@ export const AuthView: React.FC = React.memo(() => {
 
               <h1 className="text-3xl sm:text-4xl font-heading font-black text-[#18181B] dark:text-white leading-tight">
                 Turn Your Real Campus Into A{' '}
-                <span className="marker-highlight-yellow text-[#0F172A] dark:text-[#0F172A]">Comic Tag Battlefield!</span>
+                <span className="marker-highlight-yellow text-[#0F172A] dark:text-white">Comic Tag Battlefield!</span>
               </h1>
 
               {/* Speech Bubble */}
@@ -179,42 +179,42 @@ export const AuthView: React.FC = React.memo(() => {
 
               {/* Comic Feature Grid */}
               <div className="grid sm:grid-cols-2 gap-3 mt-6">
-                <div className="p-3 bg-[#E8F0FE] border-2 border-[#18181B] rounded-xl shadow-[2.5px_2.5px_0px_#18181B]">
-                  <div className="flex items-center space-x-2 text-[#4285F4] font-heading font-bold text-xs uppercase">
+                <div className="p-3 bg-[#E8F0FE] dark:bg-[#1E3A8A] border-2 border-[#18181B] dark:border-[#475569] rounded-xl shadow-[2.5px_2.5px_0px_#18181B] dark:shadow-[2.5px_2.5px_0px_#020617]">
+                  <div className="flex items-center space-x-2 text-[#4285F4] dark:text-[#93C5FD] font-heading font-bold text-xs uppercase">
                     <Shield className="w-4 h-4" />
                     <span>Hiders (Run & Evade)</span>
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-1">
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-1">
                     Stay inside shrinking zones and outmaneuver seekers.
                   </p>
                 </div>
 
-                <div className="p-3 bg-[#FCE8E6] border-2 border-[#18181B] rounded-xl shadow-[2.5px_2.5px_0px_#18181B]">
-                  <div className="flex items-center space-x-2 text-[#EA4335] font-heading font-bold text-xs uppercase">
+                <div className="p-3 bg-[#FCE8E6] dark:bg-[#7F1D1D] border-2 border-[#18181B] dark:border-[#475569] rounded-xl shadow-[2.5px_2.5px_0px_#18181B] dark:shadow-[2.5px_2.5px_0px_#020617]">
+                  <div className="flex items-center space-x-2 text-[#EA4335] dark:text-[#FECACA] font-heading font-bold text-xs uppercase">
                     <Crosshair className="w-4 h-4" />
                     <span>Seekers (Track & Tag)</span>
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-1">
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-1">
                     Close the distance and verify catches within 10 meters!
                   </p>
                 </div>
 
-                <div className="p-3 bg-[#FEF7E0] border-2 border-[#18181B] rounded-xl shadow-[2.5px_2.5px_0px_#18181B]">
-                  <div className="flex items-center space-x-2 text-[#B45309] font-heading font-bold text-xs uppercase">
+                <div className="p-3 bg-[#FEF7E0] dark:bg-[#78350F] border-2 border-[#18181B] dark:border-[#475569] rounded-xl shadow-[2.5px_2.5px_0px_#18181B] dark:shadow-[2.5px_2.5px_0px_#020617]">
+                  <div className="flex items-center space-x-2 text-[#B45309] dark:text-[#FDE68A] font-heading font-bold text-xs uppercase">
                     <Flame className="w-4 h-4 text-[#FBBC04]" />
                     <span>Shrinking Play Zones</span>
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-1">
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-1">
                     Battle royale-style danger zones force thrilling showdowns.
                   </p>
                 </div>
 
-                <div className="p-3 bg-[#E6F4EA] border-2 border-[#18181B] rounded-xl shadow-[2.5px_2.5px_0px_#18181B]">
-                  <div className="flex items-center space-x-2 text-[#34A853] font-heading font-bold text-xs uppercase">
+                <div className="p-3 bg-[#E6F4EA] dark:bg-[#064E3B] border-2 border-[#18181B] dark:border-[#475569] rounded-xl shadow-[2.5px_2.5px_0px_#18181B] dark:shadow-[2.5px_2.5px_0px_#020617]">
+                  <div className="flex items-center space-x-2 text-[#34A853] dark:text-[#A7F3D0] font-heading font-bold text-xs uppercase">
                     <MapPin className="w-4 h-4" />
                     <span>Modern Satellite & Streets</span>
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-1">
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-1">
                     100% free high-resolution street cartography with zero external API keys!
                   </p>
                 </div>
@@ -261,14 +261,14 @@ export const AuthView: React.FC = React.memo(() => {
 
               {/* Feedback Notifications */}
               {error && (
-                <div className="mb-4 p-3 bg-[#FCE8E6] border-2 border-[#EA4335] rounded-xl text-xs text-[#EA4335] font-medium flex items-start space-x-2 shadow-[2px_2px_0px_#EA4335]">
+                <div className="mb-4 p-3 bg-[#FCE8E6] dark:bg-[#7F1D1D] border-2 border-[#EA4335] rounded-xl text-xs text-[#EA4335] dark:text-[#FECACA] font-medium flex items-start space-x-2 shadow-[2px_2px_0px_#EA4335]">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
 
               {successMsg && (
-                <div className="mb-4 p-3 bg-[#E6F4EA] border-2 border-[#34A853] rounded-xl text-xs text-[#1E8E3E] font-medium flex items-start space-x-2 shadow-[2px_2px_0px_#34A853]">
+                <div className="mb-4 p-3 bg-[#E6F4EA] dark:bg-[#064E3B] border-2 border-[#34A853] rounded-xl text-xs text-[#1E8E3E] dark:text-[#A7F3D0] font-medium flex items-start space-x-2 shadow-[2px_2px_0px_#34A853]">
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{successMsg}</span>
                 </div>
@@ -278,7 +278,7 @@ export const AuthView: React.FC = React.memo(() => {
               {mode === 'LOGIN' && (
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-heading font-bold text-[#18181B] uppercase mb-1">
+                    <label className="block text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase mb-1">
                       Email or Username
                     </label>
                     <div className="relative">
@@ -288,15 +288,15 @@ export const AuthView: React.FC = React.memo(() => {
                         value={emailOrUsername}
                         onChange={(e) => setEmailOrUsername(e.target.value)}
                         placeholder="e.g. demo@runalive.test"
-                        className="w-full bg-[#F1F5F9] text-[#0F172A] text-sm px-3.5 py-2.5 pl-10 rounded-xl border-2 border-[#0F172A] focus:bg-white focus:shadow-[3px_3px_0px_#2563EB] outline-none transition"
+                        className="w-full bg-[#F1F5F9] dark:bg-[#0F172A] text-[#0F172A] dark:text-white text-sm px-3.5 py-2.5 pl-10 rounded-xl border-2 border-[#0F172A] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#2563EB] outline-none transition"
                       />
-                      <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
+                      <Mail className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-3.5" />
                     </div>
                   </div>
 
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-heading font-bold text-[#18181B] uppercase">
+                      <label className="text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase">
                         Password
                       </label>
                       <button
@@ -305,7 +305,7 @@ export const AuthView: React.FC = React.memo(() => {
                           setMode('FORGOT');
                           setError(null);
                         }}
-                        className="text-xs font-mono text-[#4285F4] hover:underline"
+                        className="text-xs font-mono text-[#4285F4] dark:text-[#60A5FA] hover:underline"
                       >
                         Forgot?
                       </button>
@@ -317,9 +317,9 @@ export const AuthView: React.FC = React.memo(() => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full bg-[#F1F5F9] text-[#0F172A] text-sm px-3.5 py-2.5 pl-10 rounded-xl border-2 border-[#0F172A] focus:bg-white focus:shadow-[3px_3px_0px_#2563EB] outline-none transition"
+                        className="w-full bg-[#F1F5F9] dark:bg-[#0F172A] text-[#0F172A] dark:text-white text-sm px-3.5 py-2.5 pl-10 rounded-xl border-2 border-[#0F172A] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#2563EB] outline-none transition"
                       />
-                      <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
+                      <Lock className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-3.5" />
                     </div>
                   </div>
 
@@ -331,7 +331,7 @@ export const AuthView: React.FC = React.memo(() => {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="w-4 h-4 accent-[#4285F4] cursor-pointer"
                     />
-                    <label htmlFor="rememberMe" className="text-xs font-medium text-[#475569] cursor-pointer">
+                    <label htmlFor="rememberMe" className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] cursor-pointer">
                       Remember me on this phone / browser
                     </label>
                   </div>
@@ -360,7 +360,7 @@ export const AuthView: React.FC = React.memo(() => {
               {mode === 'REGISTER' && (
                 <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-heading font-bold text-[#18181B] uppercase mb-1">
+                    <label className="block text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase mb-1">
                       Username / Call-Sign
                     </label>
                     <div className="relative">
@@ -370,14 +370,14 @@ export const AuthView: React.FC = React.memo(() => {
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="e.g. SwiftFox"
-                        className="w-full bg-[#FAF8F5] text-[#18181B] text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] focus:bg-white focus:shadow-[3px_3px_0px_#34A853] outline-none"
+                        className="w-full bg-[#FAF8F5] dark:bg-[#0F172A] text-[#18181B] dark:text-white text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#34A853] outline-none"
                       />
-                      <User className="w-4 h-4 text-[#64748B] absolute left-3.5 top-2.5" />
+                      <User className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-2.5" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-heading font-bold text-[#18181B] uppercase mb-1">
+                    <label className="block text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase mb-1">
                       Email Address
                     </label>
                     <div className="relative">
@@ -387,14 +387,14 @@ export const AuthView: React.FC = React.memo(() => {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="player@runalive.app"
-                        className="w-full bg-[#FAF8F5] text-[#18181B] text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] focus:bg-white focus:shadow-[3px_3px_0px_#34A853] outline-none"
+                        className="w-full bg-[#FAF8F5] dark:bg-[#0F172A] text-[#18181B] dark:text-white text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#34A853] outline-none"
                       />
-                      <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-2.5" />
+                      <Mail className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-2.5" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-heading font-bold text-[#18181B] uppercase mb-1">
+                    <label className="block text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase mb-1">
                       Password (min 8 characters)
                     </label>
                     <div className="relative">
@@ -404,14 +404,14 @@ export const AuthView: React.FC = React.memo(() => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full bg-[#FAF8F5] text-[#18181B] text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] focus:bg-white focus:shadow-[3px_3px_0px_#34A853] outline-none"
+                        className="w-full bg-[#FAF8F5] dark:bg-[#0F172A] text-[#18181B] dark:text-white text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#34A853] outline-none"
                       />
-                      <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-2.5" />
+                      <Lock className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-2.5" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-heading font-bold text-[#18181B] uppercase mb-1">
+                    <label className="block text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase mb-1">
                       Confirm Password
                     </label>
                     <div className="relative">
@@ -421,9 +421,9 @@ export const AuthView: React.FC = React.memo(() => {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full bg-[#FAF8F5] text-[#18181B] text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] focus:bg-white focus:shadow-[3px_3px_0px_#34A853] outline-none"
+                        className="w-full bg-[#FAF8F5] dark:bg-[#0F172A] text-[#18181B] dark:text-white text-sm px-3.5 py-2 pl-10 rounded-xl border-2 border-[#18181B] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#34A853] outline-none"
                       />
-                      <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-2.5" />
+                      <KeyRound className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-2.5" />
                     </div>
                   </div>
 
@@ -450,12 +450,12 @@ export const AuthView: React.FC = React.memo(() => {
               {/* Mode 3: FORGOT PASSWORD */}
               {mode === 'FORGOT' && (
                 <form onSubmit={handleForgotPassword} className="space-y-4">
-                  <p className="text-xs text-[#475569] leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                     Enter your registered email address and we will generate a recovery token to reset your password.
                   </p>
 
                   <div>
-                    <label className="block text-xs font-heading font-bold text-[#18181B] uppercase mb-1">
+                    <label className="block text-xs font-heading font-bold text-[#18181B] dark:text-white uppercase mb-1">
                       Account Email
                     </label>
                     <div className="relative">
@@ -465,9 +465,9 @@ export const AuthView: React.FC = React.memo(() => {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="player@runalive.app"
-                        className="w-full bg-[#FAF8F5] text-[#18181B] text-sm px-3.5 py-2.5 pl-10 rounded-xl border-2 border-[#18181B] focus:bg-white focus:shadow-[3px_3px_0px_#FBBC04] outline-none"
+                        className="w-full bg-[#FAF8F5] dark:bg-[#0F172A] text-[#18181B] dark:text-white text-sm px-3.5 py-2.5 pl-10 rounded-xl border-2 border-[#18181B] dark:border-[#475569] focus:bg-white dark:focus:bg-[#1E293B] focus:shadow-[3px_3px_0px_#FBBC04] outline-none"
                       />
-                      <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
+                      <Mail className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-3.5" />
                     </div>
                   </div>
 

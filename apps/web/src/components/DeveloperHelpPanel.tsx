@@ -91,7 +91,7 @@ export const DeveloperHelpPanel: React.FC = () => {
               <span className="font-heading font-black text-xs uppercase tracking-wider text-[#0F172A] dark:text-white">
                 RUNALIVE ARCHITECTURE & DEVELOPER DIAGNOSTICS
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#E6F4EA] text-[#1E8E3E] border border-[#18181B]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#E6F4EA] dark:bg-[#064E3B] text-[#1E8E3E] dark:text-[#A7F3D0] border border-[#18181B] dark:border-[#34D399]">
                 BUILD: {commitSha}
               </span>
             </div>

@@ -94,7 +94,7 @@ export const PlayerJournal: React.FC<PlayerJournalProps> = React.memo(({ isOpen,
                 ✦ FIELD MANUAL #01
               </div>
               <h2 className="text-2xl sm:text-3xl font-heading font-black leading-tight">
-                Welcome to <span className="marker-highlight-yellow text-[#18181B]">RunAlive</span> Adventure!
+                Welcome to <span className="marker-highlight-yellow text-[#18181B] dark:text-white">RunAlive</span> Adventure!
               </h2>
               <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 RunAlive turns your real-world campus, park, or neighborhood into an energetic, physical multiplayer tag battlefield. Armed with live GPS tracking, shrinking boundary zones, and mutual capture protocols, players run, strategize, and compete in the open air.
