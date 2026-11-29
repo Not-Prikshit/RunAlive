@@ -28,6 +28,7 @@ interface PartyCommunicationPanelProps {
   isHost: boolean;
   matchId?: string;
   className?: string;
+  hideInternalTabs?: boolean;
 }
 
 export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = ({
@@ -36,6 +37,7 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
   isHost,
   matchId,
   className = '',
+  hideInternalTabs = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'CHAT' | 'ANNOUNCEMENTS'>('CHAT');
   const [messages, setMessages] = useState<PartyChatMessage[]>([]);
@@ -350,49 +352,51 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
       className={`comic-card bg-white dark:bg-[#1E293B] border-2 border-[#0F172A] dark:border-[#475569] rounded-2xl flex flex-col shadow-[4px_4px_0px_#0F172A] dark:shadow-[4px_4px_0px_#020617] overflow-hidden ${className}`}
     >
       {/* Tab Switcher */}
-      <div className="flex border-b-2 border-[#0F172A] dark:border-[#475569] bg-[#FAF8F5] dark:bg-[#0F172A]">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('CHAT');
-            setUnreadChatCount(0);
-          }}
-          className={`flex-1 py-2.5 px-3 flex items-center justify-center space-x-2 font-heading font-black text-xs uppercase tracking-wider transition ${
-            activeTab === 'CHAT'
-              ? 'bg-white dark:bg-[#1E293B] text-[#2563EB] dark:text-[#93C5FD] border-b-2 border-[#2563EB]'
-              : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
-          }`}
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>Squad Chat</span>
-          {unreadChatCount > 0 && (
-            <span className="bg-[#EF4444] text-white text-[10px] font-mono px-1.5 py-0.2 rounded-full">
-              {unreadChatCount}
-            </span>
-          )}
-        </button>
+      {!hideInternalTabs && (
+        <div className="flex border-b-2 border-[#0F172A] dark:border-[#475569] bg-[#FAF8F5] dark:bg-[#0F172A]">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('CHAT');
+              setUnreadChatCount(0);
+            }}
+            className={`flex-1 py-2.5 px-3 flex items-center justify-center space-x-2 font-heading font-black text-xs uppercase tracking-wider transition ${
+              activeTab === 'CHAT'
+                ? 'bg-white dark:bg-[#1E293B] text-[#2563EB] dark:text-[#93C5FD] border-b-2 border-[#2563EB]'
+                : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Squad Chat</span>
+            {unreadChatCount > 0 && (
+              <span className="bg-[#EF4444] text-white text-[10px] font-mono px-1.5 py-0.2 rounded-full">
+                {unreadChatCount}
+              </span>
+            )}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('ANNOUNCEMENTS');
-            setUnreadAnnouncementCount(0);
-          }}
-          className={`flex-1 py-2.5 px-3 flex items-center justify-center space-x-2 font-heading font-black text-xs uppercase tracking-wider transition ${
-            activeTab === 'ANNOUNCEMENTS'
-              ? 'bg-white dark:bg-[#1E293B] text-[#FBBC04] dark:text-[#FDE68A] border-b-2 border-[#FBBC04]'
-              : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
-          }`}
-        >
-          <Megaphone className="w-4 h-4" />
-          <span>Notice Board</span>
-          {unreadAnnouncementCount > 0 && (
-            <span className="bg-[#FBBC04] text-[#0F172A] text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold">
-              {unreadAnnouncementCount}
-            </span>
-          )}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('ANNOUNCEMENTS');
+              setUnreadAnnouncementCount(0);
+            }}
+            className={`flex-1 py-2.5 px-3 flex items-center justify-center space-x-2 font-heading font-black text-xs uppercase tracking-wider transition ${
+              activeTab === 'ANNOUNCEMENTS'
+                ? 'bg-white dark:bg-[#1E293B] text-[#FBBC04] dark:text-[#FDE68A] border-b-2 border-[#FBBC04]'
+                : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
+            }`}
+          >
+            <Megaphone className="w-4 h-4" />
+            <span>Notice Board</span>
+            {unreadAnnouncementCount > 0 && (
+              <span className="bg-[#FBBC04] text-[#0F172A] text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold">
+                {unreadAnnouncementCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Tab Body: CHAT */}
       {activeTab === 'CHAT' && (
@@ -433,7 +437,7 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
                     <div
                       className={`max-w-[85%] px-3 py-1.5 rounded-xl border-2 text-xs break-words shadow-[1.5px_1.5px_0px_#0F172A] dark:shadow-[1.5px_1.5px_0px_#020617] ${
                         isMe
-                          ? 'bg-[#E8F0FE] text-[#0F172A] border-[#2563EB]'
+                          ? 'bg-[#E8F0FE] text-[#0F172A] dark:bg-[#1E3A8A] dark:text-white border-[#2563EB]'
                           : 'bg-[#FAF8F5] dark:bg-[#0F172A] text-[#0F172A] dark:text-[#F8FAFC] border-[#0F172A] dark:border-[#475569]'
                       }`}
                     >

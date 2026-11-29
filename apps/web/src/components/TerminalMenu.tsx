@@ -345,37 +345,6 @@ export const TerminalMenu: React.FC<TerminalMenuProps> = React.memo(({
         </div>
       </div>
 
-      {/* Live Tactical GPS Map Center on Dashboard */}
-      <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#0F172A] dark:border-[#475569] p-5 sm:p-6 shadow-[5px_5px_0px_#0F172A] dark:shadow-[5px_5px_0px_#020617]">
-        <div className="flex flex-wrap items-center justify-between mb-3.5 gap-2">
-          <div className="flex items-center space-x-2">
-            <span className="w-3 h-3 rounded-full bg-[#10B981] animate-pulse border border-[#0F172A]" />
-            <h3 className="text-sm font-heading font-black text-[#0F172A] dark:text-white uppercase tracking-wider">
-              Live Tactical GPS Map Preview
-            </h3>
-            <span className="text-[#CBD5E1] dark:text-[#475569] hidden sm:inline">|</span>
-            <span className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] hidden sm:inline">
-              Modern Street & Satellite Cartography • 30s Periodic Sync • Zero API Keys
-            </span>
-          </div>
-
-          <button
-            onClick={onOpenPerimeterEditor}
-            className="text-xs font-heading font-bold text-[#2563EB] hover:text-[#1D4ED8] flex items-center space-x-1.5 transition cursor-pointer"
-          >
-            <span>Open Full Perimeter Workstation</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <TacticalMap
-          center={dashboardCenter}
-          radiusMeters={500}
-          userPos={dashboardCenter}
-          className="w-full h-80 sm:h-96 rounded-xl border-2 border-[#0F172A] dark:border-[#475569]"
-        />
-      </div>
-
       {/* Feature Strip / Comic Stickers */}
       <div className="grid sm:grid-cols-3 gap-4 text-xs">
         <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#0F172A] dark:border-[#475569] p-4 shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617] flex items-start space-x-3">

@@ -127,12 +127,30 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
     }
 
     const handlePartyUpdated = (data: { party: PartySummary }) => {
-      if (data?.party && (!partyId || data.party.id === partyId)) {
+      if (data?.party && (!partyId || data.party.id === partyId || data.party.partyCode === roomCode)) {
         setParty(data.party);
         setRoomCode(data.party.partyCode);
         setStatus(data.party.status);
         setLockWhenMatchStarts(data.party.lockWhenMatchStarts);
         setRevealSeekersOnMap(data.party.revealSeekersOnMap);
+      }
+    };
+
+    const handleMemberLeft = (data: { partyId: string; userId: string }) => {
+      setParty((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          members: prev.members.filter((m) => m.userId !== data.userId),
+        };
+      });
+    };
+
+    const handleMemberJoined = () => {
+      if (effectivePartyId) {
+        api.get<{ party: PartySummary }>(`/parties/${effectivePartyId}`).then((res) => {
+          if (res?.party) setParty(res.party);
+        }).catch(() => {});
       }
     };
 
@@ -146,18 +164,37 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
 
     socket.on(SocketEvent.PARTY_UPDATED, handlePartyUpdated);
     socket.on('party:updated', handlePartyUpdated);
+    socket.on(SocketEvent.PARTY_MEMBER_LEFT, handleMemberLeft);
+    socket.on('party:member_left', handleMemberLeft);
+    socket.on('party:member_joined', handleMemberJoined);
     socket.on(SocketEvent.PARTY_MATCH_STARTED, handleMatchStarted);
     socket.on('party:match_started', handleMatchStarted);
     socket.on(SocketEvent.GAME_STARTED, () => onStartMatch());
     socket.on('game_started', () => onStartMatch());
 
+    // Fallback polling for multi-device sync
+    const syncInterval = setInterval(() => {
+      if (!effectivePartyId || !mounted) return;
+      api.get<{ party: PartySummary }>(`/parties/${effectivePartyId}`).then((res) => {
+        if (res?.party && mounted) {
+          setParty(res.party);
+          setRoomCode(res.party.partyCode);
+          setStatus(res.party.status);
+        }
+      }).catch(() => {});
+    }, 2500);
+
     return () => {
       mounted = false;
+      clearInterval(syncInterval);
       if (effectivePartyId) {
         socket.emit('party:leave', { partyId: effectivePartyId });
       }
       socket.off(SocketEvent.PARTY_UPDATED, handlePartyUpdated);
       socket.off('party:updated', handlePartyUpdated);
+      socket.off(SocketEvent.PARTY_MEMBER_LEFT, handleMemberLeft);
+      socket.off('party:member_left', handleMemberLeft);
+      socket.off('party:member_joined', handleMemberJoined);
       socket.off(SocketEvent.PARTY_MATCH_STARTED, handleMatchStarted);
       socket.off('party:match_started', handleMatchStarted);
       socket.off(SocketEvent.GAME_STARTED);
@@ -505,34 +542,6 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Lock Room Toggle */}
-            <button
-              onClick={handleToggleLockRoom}
-              className={`px-3 py-1.5 rounded-xl border-2 border-[#0F172A] text-xs font-heading font-bold shadow-[1.5px_1.5px_0px_#0F172A] active:translate-y-0.5 transition cursor-pointer flex items-center space-x-1.5 ${
-                lockWhenMatchStarts
-                  ? 'bg-[#E8F0FE] text-[#2563EB] dark:bg-[#1E3A8A] dark:text-[#93C5FD]'
-                  : 'bg-[#F1F5F9] text-[#64748B] dark:bg-[#0F172A]'
-              }`}
-              title="When enabled, prevents new joins and re-entry after match starts"
-            >
-              {lockWhenMatchStarts ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-              <span>Lock Room on Start: {lockWhenMatchStarts ? 'ON' : 'OFF'}</span>
-            </button>
-
-            {/* Seeker Visibility Toggle */}
-            <button
-              onClick={handleToggleRevealSeekers}
-              className={`px-3 py-1.5 rounded-xl border-2 border-[#0F172A] text-xs font-heading font-bold shadow-[1.5px_1.5px_0px_#0F172A] active:translate-y-0.5 transition cursor-pointer flex items-center space-x-1.5 ${
-                revealSeekersOnMap
-                  ? 'bg-[#E8F0FE] text-[#2563EB] dark:bg-[#1E3A8A] dark:text-[#93C5FD]'
-                  : 'bg-[#FEE2E2] text-[#EF4444] dark:bg-[#7F1D1D] dark:text-[#FECACA]'
-              }`}
-              title="Show or hide seekers on map radar"
-            >
-              {revealSeekersOnMap ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              <span>Seekers on Radar: {revealSeekersOnMap ? 'VISIBLE' : 'HIDDEN'}</span>
-            </button>
-
             {/* Host Match Settings Modal Trigger */}
             <button
               onClick={() => setIsSettingsModalOpen(true)}
@@ -956,6 +965,30 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
                   }}
                   className="w-full accent-[#2563EB]"
                 />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-dashed border-[#CBD5E1] dark:border-[#475569]">
+                <div>
+                  <span className="font-heading font-bold text-[#0F172A] dark:text-white block">
+                    Seekers on Radar
+                  </span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                    Show or hide seeker markers on player tactical radar
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={handleToggleRevealSeekers}
+                  className={`px-3 py-1.5 rounded-xl border-2 border-[#0F172A] text-xs font-heading font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+                    revealSeekersOnMap
+                      ? 'bg-[#E8F0FE] text-[#2563EB] dark:bg-[#1E3A8A] dark:text-[#93C5FD]'
+                      : 'bg-[#FEE2E2] text-[#EF4444] dark:bg-[#7F1D1D] dark:text-[#FECACA]'
+                  }`}
+                >
+                  {revealSeekersOnMap ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  <span>{revealSeekersOnMap ? 'VISIBLE' : 'HIDDEN'}</span>
+                </button>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-dashed border-[#CBD5E1] dark:border-[#475569]">

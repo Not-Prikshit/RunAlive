@@ -225,17 +225,6 @@ export const AuthView: React.FC = React.memo(() => {
           {/* Right Column: Comic Form Cutout Card */}
           <div className="lg:col-span-6 w-full max-w-md mx-auto relative z-10">
             <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#18181B] dark:border-[#475569] p-6 sm:p-8 shadow-[6px_6px_0px_#18181B] dark:shadow-[6px_6px_0px_#020617] relative z-10">
-              {/* Top Instant 1-Click Demo Button */}
-              <button
-                type="button"
-                onClick={() => handleQuickLogin()}
-                disabled={loading}
-                className="w-full mb-5 py-3 px-4 comic-btn-yellow text-xs sm:text-sm font-heading font-black flex items-center justify-center space-x-2 transform hover:-translate-y-0.5 active:translate-y-0.5"
-              >
-                <Sparkles className="w-4 h-4 text-[#18181B]" />
-                <span>⚡ 1-CLICK INSTANT DEMO LOGIN & MAP ACCESS</span>
-              </button>
-
               {/* Mode Switcher Tabs */}
               <div className="grid grid-cols-2 p-1 bg-[#F1ECE4] dark:bg-[#0F172A] border-2 border-[#18181B] dark:border-[#475569] rounded-xl mb-6 shadow-[2.5px_2.5px_0px_#18181B] dark:shadow-[2.5px_2.5px_0px_#020617]">
                 <button
@@ -364,37 +353,6 @@ export const AuthView: React.FC = React.memo(() => {
                       </>
                     )}
                   </button>
-
-                  {/* 1-Click Demo Accounts Quick Select */}
-                  <div className="pt-3 border-t-2 border-dashed border-[#CBD5E1]">
-                    <div className="text-[11px] font-heading font-bold text-[#64748B] uppercase mb-1.5 flex justify-between">
-                      <span>Quick Demo Roles:</span>
-                      <span className="text-[#4285F4] font-mono">Password: RunAlive2026!</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickLogin('demo@runalive.test')}
-                        className="py-1.5 px-2 bg-[#E8F0FE] hover:bg-[#D2E3FC] border-2 border-[#18181B] rounded-lg text-[10px] font-heading font-bold text-[#4285F4] text-center shadow-[1.5px_1.5px_0px_#18181B] active:translate-y-0.5"
-                      >
-                        Host Alex
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickLogin('runner@runalive.test')}
-                        className="py-1.5 px-2 bg-[#FEF7E0] hover:bg-[#FEEFC3] border-2 border-[#18181B] rounded-lg text-[10px] font-heading font-bold text-[#B45309] text-center shadow-[1.5px_1.5px_0px_#18181B] active:translate-y-0.5"
-                      >
-                        Runner Sam
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickLogin('seeker@runalive.test')}
-                        className="py-1.5 px-2 bg-[#FCE8E6] hover:bg-[#FAD2CF] border-2 border-[#18181B] rounded-lg text-[10px] font-heading font-bold text-[#EA4335] text-center shadow-[1.5px_1.5px_0px_#18181B] active:translate-y-0.5"
-                      >
-                        Seeker Riley
-                      </button>
-                    </div>
-                  </div>
                 </form>
               )}
 

@@ -323,17 +323,6 @@ export function App() {
           <span>Archive</span>
         </button>
       </nav>
-
-      {/* Desktop Comic Footer */}
-      <footer className="hidden sm:flex relative z-10 border-t-[2.5px] border-[#18181B] dark:border-[#475569] bg-white dark:bg-[#1E293B] py-3 px-6 text-center text-xs font-mono text-[#64748B] dark:text-[#94A3B8] items-center justify-between shadow-[0_-2px_0px_#18181B] dark:shadow-[0_-2px_0px_#020617]">
-        <div className="flex items-center space-x-2">
-          <span className="font-heading font-black text-[#18181B] dark:text-[#F8FAFC]">RUNALIVE</span>
-          <span>// OUTDOOR MULTIPLAYER GPS TAG</span>
-        </div>
-        <div className="text-[11px] font-bold text-[#4285F4] dark:text-[#93C5FD]">
-          COMIC SKETCHBOOK ENGINE • 10M GPS MUTUAL CAPTURE
-        </div>
-      </footer>
     </div>
   );
 }
