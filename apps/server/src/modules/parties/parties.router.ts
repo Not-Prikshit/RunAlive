@@ -330,14 +330,6 @@ partiesRouter.patch(
     }
   })
 );
-  asyncHandler(async (req: Request, res: Response) => {
-    const partyId = req.params.id as string;
-    const targetUserId = req.params.userId as string;
-    const { role } = SetRoleSchema.parse(req.body);
-    const party = await partiesService.setMemberRole(partyId, req.user!.id, targetUserId, role as PlayerRole);
-    res.status(200).json({ party });
-  })
-);
 
 // Kick member
 partiesRouter.delete(
