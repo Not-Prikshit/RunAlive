@@ -133,6 +133,7 @@ export function App() {
             perimeterConfig={matchPerimeter}
             onExit={() => {
               setActiveGameId(null);
+              // Always return user cleanly to lobby if in party, or terminal menu
               if (activePartyId) {
                 setCurrentView('lobby');
               } else {

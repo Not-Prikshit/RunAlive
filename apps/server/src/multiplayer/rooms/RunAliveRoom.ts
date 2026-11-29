@@ -5,6 +5,8 @@ import {
   GameRoomState,
   PlayerState,
   ChatMessageState,
+  NoticeBoardEventState,
+  MatchSettingsState,
 } from '../schema/GameRoomState.js';
 import { verifyAccessToken } from '../../modules/auth/auth.service.js';
 import { query } from '../../db/pool.js';
@@ -14,7 +16,6 @@ import { calculateEffectiveDistance, computeNextDangerBand } from '../../modules
 import {
   GameStatus,
   LocationFreshness,
-  LocationRefreshTier,
   DangerBand,
   SocketEvent,
 } from '@runalive/shared';
@@ -39,7 +40,6 @@ export interface BufferedLocation {
 export class RunAliveRoom extends Room<{ state: GameRoomState }> {
   override maxClients = 50;
 
-  // Buffered locations held in memory until the host-configured broadcast interval tick
   private bufferedLocations = new Map<string, BufferedLocation>();
   private clientUserMap = new Map<string, string>(); // client.sessionId -> userId
   private userClientMap = new Map<string, Client>(); // userId -> client
@@ -50,42 +50,91 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     gameId?: string;
     joinCode?: string;
     name?: string;
+    maxPlayers?: number;
+    mapId?: string;
     durationMinutes?: number;
+    totalRounds?: number;
+    hiderHeadstartSeconds?: number;
+    allowTeamSwitching?: boolean;
+    lockWhenMatchStarts?: boolean;
+    revealSeekersOnMap?: boolean;
+    liveLocationIntelligence?: boolean;
     locationRefreshIntervalSec?: number;
     locationRefreshTier?: string;
     centerLat?: number;
     centerLng?: number;
     radiusMeters?: number;
+    shape?: string;
+    rectWidth?: number;
+    rectHeight?: number;
+    rectRotation?: number;
+    polygonPointsJson?: string;
+    dangerZoneStartRadiusM?: number;
+    dangerZoneFinalRadiusM?: number;
+    dangerZoneShrinkScheduleSec?: number;
+    catchProximityMeters?: number;
   }) {
     this.setState(new GameRoomState());
 
     const sessionId = options.sessionId || options.gameId || this.roomId;
     this.state.sessionId = sessionId;
     this.state.joinCode = options.joinCode || this.generateJoinCode();
-    this.state.sessionName = options.name || 'RunAlive Session';
-    this.state.durationMinutes = options.durationMinutes || 15;
-    this.state.timeRemainingSec = this.state.durationMinutes * 60;
+    this.state.status = 'WAITING';
+
+    // Authoritative Match Settings
+    const s = this.state.settings;
+    s.sessionName = options.name || 'Campus Survival Run';
+    s.maxPlayers = options.maxPlayers ? Math.max(2, Math.min(50, options.maxPlayers)) : 16;
+    this.maxClients = s.maxPlayers;
+    s.mapId = options.mapId || 'CAMPUS_MAIN';
+    s.durationMinutes = options.durationMinutes ? Math.max(1, Math.min(120, options.durationMinutes)) : 15;
+    this.state.timeRemainingSec = s.durationMinutes * 60;
+    s.totalRounds = options.totalRounds ? Math.max(1, Math.min(5, options.totalRounds)) : 2;
+    s.hiderHeadstartSeconds = options.hiderHeadstartSeconds !== undefined ? options.hiderHeadstartSeconds : 60;
+    s.allowTeamSwitching = options.allowTeamSwitching !== undefined ? options.allowTeamSwitching : true;
+    s.lockWhenMatchStarts = options.lockWhenMatchStarts !== undefined ? options.lockWhenMatchStarts : true;
+    s.revealSeekersOnMap = options.revealSeekersOnMap !== undefined ? options.revealSeekersOnMap : true;
+    s.liveLocationIntelligence = options.liveLocationIntelligence !== undefined ? options.liveLocationIntelligence : true;
 
     const interval = options.locationRefreshIntervalSec || 10;
-    this.state.locationRefreshIntervalSec = Math.max(3, Math.min(60, interval));
-    this.state.locationRefreshTier = options.locationRefreshTier || 'NORMAL';
-    this.state.nextLocationBroadcastTime = Date.now() + this.state.locationRefreshIntervalSec * 1000;
+    s.locationRefreshIntervalSec = Math.max(3, Math.min(60, interval));
+    s.locationRefreshTier = options.locationRefreshTier || 'NORMAL';
+    this.state.nextLocationBroadcastTime = Date.now() + s.locationRefreshIntervalSec * 1000;
 
-    if (options.centerLat && options.centerLng) {
-      this.state.perimeter.centerLat = options.centerLat;
-      this.state.perimeter.centerLng = options.centerLng;
-      this.state.perimeter.currentRadius = options.radiusMeters || 500;
-      this.state.perimeter.targetRadius = options.radiusMeters || 500;
-    }
+    // Perimeter / Danger Zone Settings
+    const p = this.state.perimeter;
+    p.shape = options.shape || 'CIRCLE';
+    p.centerLat = options.centerLat || 28.4595;
+    p.centerLng = options.centerLng || 77.5135;
+    p.currentRadius = options.radiusMeters || options.dangerZoneStartRadiusM || 500;
+    p.targetRadius = options.dangerZoneFinalRadiusM || 150;
+    p.rectWidth = options.rectWidth || 600;
+    p.rectHeight = options.rectHeight || 600;
+    p.rectRotation = options.rectRotation || 0;
+    p.polygonPointsJson = options.polygonPointsJson || '[]';
+    p.shrinkIntervalSec = options.dangerZoneShrinkScheduleSec || 180;
+    p.shrinkDurationSec = 60;
+
+    s.dangerZoneStartRadiusM = p.currentRadius;
+    s.dangerZoneFinalRadiusM = p.targetRadius;
+    s.dangerZoneShrinkScheduleSec = p.shrinkIntervalSec;
+    s.catchProximityMeters = options.catchProximityMeters || 15;
 
     this.setupMessageHandlers();
 
-    // 1-second authoritative simulation tick
+    // 1-second authoritative simulation loop
     this.setSimulationInterval((deltaTime) => this.onSimulationTick(deltaTime), 1000);
+
+    // Initial Notice Board Log
+    this.publishNotice(
+      'INFO',
+      'ROOM INITIALIZED',
+      `Room ${this.state.joinCode} created. Max capacity: ${s.maxPlayers} operators.`
+    );
 
     logger.info(
       { roomId: this.roomId, sessionId: this.state.sessionId, joinCode: this.state.joinCode },
-      '🎮 Colyseus RunAliveRoom created'
+      '🎮 Authoritative RunAliveRoom created'
     );
   }
 
@@ -122,30 +171,46 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     auth: RoomAuthData
   ) {
     const userId = auth.userId;
+
+    // Check capacity
+    if (this.state.players.size >= this.state.settings.maxPlayers && !this.state.players.has(userId)) {
+      throw new ServerError(403, `ROOM_FULL: Maximum capacity of ${this.state.settings.maxPlayers} players reached.`);
+    }
+
+    // Check joinable state
+    if (
+      this.state.settings.lockWhenMatchStarts &&
+      (this.state.status === 'ACTIVE' || this.state.status === 'COUNTDOWN') &&
+      !this.state.players.has(userId)
+    ) {
+      throw new ServerError(403, 'MATCH_LOCKED: Match is in progress and locked against new participants.');
+    }
+
+    if (this.state.status === 'FINISHED' || this.state.status === 'CANCELLED') {
+      throw new ServerError(400, 'ROOM_CLOSED: Game session has ended.');
+    }
+
     this.clientUserMap.set(client.sessionId, userId);
     this.userClientMap.set(userId, client);
 
     let player = this.state.players.get(userId);
 
     if (player) {
-      // Reconnection of an existing player
+      // Reconnection
       player.isConnected = true;
       player.location.freshness = LocationFreshness.LIVE;
       player.lastSeenAt = Date.now();
-      logger.info({ userId, roomId: this.roomId }, 'Player reconnected to room');
+      this.publishNotice('PLAYER_JOINED', 'OPERATOR RECONNECTED', `${auth.displayName} restored session.`);
+      this.broadcastSystemMessage(`🔄 ${auth.displayName} reconnected.`);
     } else {
-      // New player joining the room
-      if (this.state.status === GameStatus.FINISHED || this.state.status === GameStatus.CANCELLED) {
-        throw new ServerError(400, 'Cannot join a completed game');
-      }
-
+      // First time join
       player = new PlayerState();
       player.id = userId;
       player.displayName = auth.displayName;
       player.isConnected = true;
       player.status = 'ACTIVE';
+      player.joinedAt = Date.now();
 
-      // First player or specified host
       const isFirst = this.state.players.size === 0;
       if (isFirst || options.isHost || !this.state.hostId) {
         this.state.hostId = userId;
@@ -156,10 +221,16 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       }
 
       this.state.players.set(userId, player);
-      logger.info({ userId, role: player.role, isHost: player.isHost }, 'Player joined Colyseus room');
+
+      this.publishNotice(
+        'PLAYER_JOINED',
+        'OPERATOR DEPLOYED',
+        `${auth.displayName} entered room as ${player.role}.`
+      );
+      this.broadcastSystemMessage(`👋 ${auth.displayName} joined the lobby.`);
     }
 
-    // Persist to PostgreSQL to keep DB synchronized
+    // Sync database
     try {
       await query(
         `INSERT INTO game_players (game_id, user_id, role, status, connected, last_seen_at)
@@ -168,11 +239,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
          DO UPDATE SET connected = true, last_seen_at = NOW(), role = EXCLUDED.role`,
         [this.state.sessionId, userId, player.role, player.status]
       );
-    } catch (err) {
-      logger.error({ err, userId }, 'Error upserting game_player in database');
-    }
-
-    this.broadcastSystemMessage(`${auth.displayName} joined the lobby.`);
+    } catch {}
   }
 
   override async onLeave(client: Client, code?: number) {
@@ -181,7 +248,6 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
 
     this.clientUserMap.delete(client.sessionId);
     const player = this.state.players.get(userId);
-
     if (!player) return;
 
     const consented = code === CloseCode.CONSENTED || code === 1000;
@@ -193,28 +259,27 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       player.location.freshness = LocationFreshness.OFFLINE;
       this.userClientMap.delete(userId);
       this.handleHostMigration(userId);
-      logger.info({ userId }, 'Player left room consented');
+      this.publishNotice('PLAYER_LEFT', 'OPERATOR DISENGAGED', `${player.displayName} left the match.`);
+      this.broadcastSystemMessage(`🚪 ${player.displayName} left.`);
     } else {
-      // Unintentional disconnect / transient connection drop
+      // Unintentional / connection drop
       player.isConnected = false;
       player.location.freshness = LocationFreshness.OFFLINE;
-      logger.info({ userId }, 'Player disconnected (allowing 30s reconnection)');
+      this.publishNotice('WARNING', 'CONNECTION LOST', `Signal lost for ${player.displayName}. Awaiting reconnect.`);
 
       try {
-        await this.allowReconnection(client, 30);
-        // Reconnected successfully
+        await this.allowReconnection(client, 45); // 45s grace period
         player.isConnected = true;
         player.location.freshness = LocationFreshness.LIVE;
         this.clientUserMap.set(client.sessionId, userId);
         this.userClientMap.set(userId, client);
-        logger.info({ userId }, 'Player successfully reconnected');
+        this.publishNotice('INFO', 'RECONNECT SUCCESSFUL', `${player.displayName} re-established connection.`);
       } catch {
-        // Reconnection timed out after 30 seconds
         player.isConnected = false;
         player.location.freshness = LocationFreshness.OFFLINE;
         this.userClientMap.delete(userId);
         this.handleHostMigration(userId);
-        logger.info({ userId }, 'Player reconnection timed out');
+        this.publishNotice('PLAYER_LEFT', 'RECONNECT TIMED OUT', `${player.displayName} removed due to timeout.`);
       }
     }
 
@@ -227,28 +292,31 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
   }
 
   override onDispose() {
-    logger.info({ roomId: this.roomId, sessionId: this.state.sessionId }, 'Disposing RunAliveRoom');
+    logger.info({ roomId: this.roomId, sessionId: this.state.sessionId }, 'Authoritative RunAliveRoom disposed.');
   }
 
   // ── Authoritative Simulation Tick (1000ms) ──────────────────────────────────
   private onSimulationTick(_deltaTime: number) {
     const now = Date.now();
 
-    // 1. Host-Controlled Location Refresh Tick
-    if (now >= this.state.nextLocationBroadcastTime) {
-      this.flushBufferedLocations(now);
-      this.state.nextLocationBroadcastTime = now + this.state.locationRefreshIntervalSec * 1000;
+    // 1. Live Location Intelligence Ingestion & Dispatch
+    if (this.state.settings.liveLocationIntelligence) {
+      if (now >= this.state.nextLocationBroadcastTime) {
+        this.flushBufferedLocations(now);
+        this.state.nextLocationBroadcastTime = now + this.state.settings.locationRefreshIntervalSec * 1000;
+      }
     }
 
     // 2. State Machine Transitions
-    if (this.state.status === GameStatus.COUNTDOWN) {
+    if (this.state.status === 'COUNTDOWN') {
       this.countdownSeconds--;
       if (this.countdownSeconds <= 0) {
-        this.state.status = GameStatus.ACTIVE;
+        this.state.status = 'ACTIVE';
         this.state.startedAt = now;
+        this.publishNotice('GAME_START', 'OPERATION ACTIVE', 'Survival match commenced. Safe zone active.');
         this.broadcastSystemMessage('🚨 Match has begun! Run for your lives!');
       }
-    } else if (this.state.status === GameStatus.ACTIVE) {
+    } else if (this.state.status === 'ACTIVE') {
       // Match Timer
       if (this.state.timeRemainingSec > 0) {
         this.state.timeRemainingSec--;
@@ -257,17 +325,15 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
         }
       }
 
-      // Perimeter Shrinking
-      if (this.state.perimeter.isShrinking) {
-        this.stepPerimeterShrink(now);
-      }
+      // Safe-zone / Danger-zone schedule & shrinking
+      this.evaluateDangerZoneSchedule(now);
 
-      // Danger Meter & Proximity Engine
+      // Distance & Danger Meter calculation
       this.evaluateDangerMeters(now);
     }
   }
 
-  // ── Host-Controlled Location Intelligence ───────────────────────────────────
+  // ── Authoritative Location Pipeline ─────────────────────────────────────────
   private flushBufferedLocations(now: number) {
     for (const [userId, player] of this.state.players.entries()) {
       const buffered = this.bufferedLocations.get(userId);
@@ -284,9 +350,9 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
         const ageMs = now - buffered.receivedAt;
         if (!player.isConnected) {
           player.location.freshness = LocationFreshness.OFFLINE;
-        } else if (ageMs <= this.state.locationRefreshIntervalSec * 1000 + 5000) {
+        } else if (ageMs <= this.state.settings.locationRefreshIntervalSec * 1000 + 4000) {
           player.location.freshness = LocationFreshness.LIVE;
-        } else if (ageMs <= this.state.locationRefreshIntervalSec * 2000) {
+        } else if (ageMs <= this.state.settings.locationRefreshIntervalSec * 2500) {
           player.location.freshness = LocationFreshness.UPDATING;
         } else {
           player.location.freshness = LocationFreshness.STALE;
@@ -303,7 +369,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     }
   }
 
-  // ── Proximity & Danger Meter Engine ─────────────────────────────────────────
+  // ── Danger Meter & Proximity Engine ─────────────────────────────────────────
   private evaluateDangerMeters(now: number) {
     const seekers: PlayerState[] = [];
     const runners: PlayerState[] = [];
@@ -340,11 +406,11 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       runner.danger.nearestOpponentId = nearestSeekerId;
       runner.danger.updatedAt = now;
 
-      // Band classification
+      // Authoritative Band Transition
       const nextBand = computeNextDangerBand(runner.danger.band as DangerBand, minDistance);
       runner.danger.band = nextBand;
 
-      // Calculate haptic & audio pulse frequency
+      // Audio & Vibration frequency calculation
       if (minDistance <= 20) {
         runner.danger.pulseFrequencyHz = 8.0;
         runner.danger.vibrationPattern = 'CRITICAL';
@@ -364,20 +430,31 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     }
   }
 
-  // ── Safe-Zone Perimeter Shrinking ───────────────────────────────────────────
-  private stepPerimeterShrink(_now: number) {
+  // ── Danger Zone Shrink Schedule ─────────────────────────────────────────────
+  private evaluateDangerZoneSchedule(now: number) {
     const p = this.state.perimeter;
-    if (p.currentRadius > p.targetRadius) {
-      const step = Math.max(1, (p.currentRadius - p.targetRadius) / 60);
+    const elapsedSec = this.state.startedAt ? Math.floor((now - this.state.startedAt) / 1000) : 0;
+
+    // Check if shrink schedule interval met
+    if (!p.isShrinking && p.currentRadius > p.targetRadius && elapsedSec >= p.shrinkIntervalSec) {
+      p.isShrinking = true;
+      p.shrinkStartTime = now;
+      this.publishNotice('DANGER_ZONE', 'PERIMETER COMPRESSION', 'Zone restriction triggered. Perimeter collapsing.');
+      this.broadcastSystemMessage(`⚠️ Danger zone is shrinking towards ${p.targetRadius}m!`);
+    }
+
+    if (p.isShrinking) {
+      const step = Math.max(1, (p.currentRadius - p.targetRadius) / (p.shrinkDurationSec || 60));
       p.currentRadius = Math.max(p.targetRadius, p.currentRadius - step);
       if (p.currentRadius <= p.targetRadius) {
         p.isShrinking = false;
-        this.broadcastSystemMessage(`🛡️ Safe-zone reached ${Math.round(p.targetRadius)}m radius.`);
+        this.publishNotice('DANGER_ZONE', 'PERIMETER STABILIZED', `Safe zone restricted to ${Math.round(p.targetRadius)}m.`);
+        this.broadcastSystemMessage(`🛡️ Safe-zone reached ${Math.round(p.targetRadius)}m.`);
       }
     }
   }
 
-  // ── Match End Evaluation ───────────────────────────────────────────────────
+  // ── Match Completion ────────────────────────────────────────────────────────
   private evaluateTimeExpiredVictory() {
     let aliveRunners = 0;
     for (const player of this.state.players.values()) {
@@ -387,17 +464,19 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     }
 
     if (aliveRunners > 0) {
-      this.finishMatch('RUNNERS', 'Time expired! Runners successfully survived.');
+      this.finishMatch('RUNNERS', 'Time expired! Runners successfully survived the perimeter.');
     } else {
       this.finishMatch('SEEKERS', 'Time expired! All runners eliminated.');
     }
   }
 
   private finishMatch(winner: string, reason: string) {
-    this.state.status = GameStatus.FINISHED;
+    this.state.status = 'FINISHED';
     this.state.winner = winner;
+    this.state.winReason = reason;
     this.state.endedAt = Date.now();
-    this.broadcastSystemMessage(`🏆 Match over: ${reason}`);
+    this.publishNotice('GAME_END', 'MATCH CONCLUDED', `Victor: ${winner}. ${reason}`);
+    this.broadcastSystemMessage(`🏆 Match concluded: ${reason}`);
 
     void query(
       `UPDATE games SET status = 'FINISHED', winner = $1, ends_at = NOW() WHERE id = $2`,
@@ -407,79 +486,145 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
 
   // ── Message Handlers ────────────────────────────────────────────────────────
   private setupMessageHandlers() {
-    // 1. Host settings update
+    // 1. Unified Host Match & Lobby Settings Update (Phase 4 & Phase 5)
     this.onMessage('host:update_settings', (client, data: {
-      locationRefreshIntervalSec?: number;
-      durationMinutes?: number;
       sessionName?: string;
+      maxPlayers?: number;
+      mapId?: string;
+      durationMinutes?: number;
+      totalRounds?: number;
+      hiderHeadstartSeconds?: number;
+      allowTeamSwitching?: boolean;
+      lockWhenMatchStarts?: boolean;
+      revealSeekersOnMap?: boolean;
+      liveLocationIntelligence?: boolean;
+      locationRefreshIntervalSec?: number;
+      dangerZoneStartRadiusM?: number;
+      dangerZoneFinalRadiusM?: number;
+      dangerZoneShrinkScheduleSec?: number;
       centerLat?: number;
       centerLng?: number;
       radiusMeters?: number;
+      shape?: string;
+      rectWidth?: number;
+      rectHeight?: number;
+      rectRotation?: number;
+      polygonPointsJson?: string;
     }) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (userId !== this.state.hostId) {
-        throw new ServerError(403, 'Only host can change game settings');
+        throw new ServerError(403, 'HOST_PERMISSION_REQUIRED: Only host can modify match settings');
+      }
+
+      // Lock settings when game is active if configured
+      if (this.state.status === 'ACTIVE' || this.state.status === 'COUNTDOWN') {
+        throw new ServerError(400, 'SETTINGS_LOCKED: Match parameters cannot be changed during active gameplay.');
+      }
+
+      const s = this.state.settings;
+      const p = this.state.perimeter;
+
+      if (data.sessionName !== undefined) s.sessionName = data.sessionName;
+      if (data.mapId !== undefined) s.mapId = data.mapId;
+      if (data.maxPlayers !== undefined) {
+        s.maxPlayers = Math.max(2, Math.min(50, data.maxPlayers));
+        this.maxClients = s.maxPlayers;
+      }
+      if (data.durationMinutes !== undefined) {
+        s.durationMinutes = Math.max(1, Math.min(120, data.durationMinutes));
+        this.state.timeRemainingSec = s.durationMinutes * 60;
+      }
+      if (data.totalRounds !== undefined) s.totalRounds = Math.max(1, Math.min(5, data.totalRounds));
+      if (data.hiderHeadstartSeconds !== undefined) s.hiderHeadstartSeconds = Math.max(0, data.hiderHeadstartSeconds);
+      if (data.allowTeamSwitching !== undefined) s.allowTeamSwitching = data.allowTeamSwitching;
+      if (data.lockWhenMatchStarts !== undefined) s.lockWhenMatchStarts = data.lockWhenMatchStarts;
+      if (data.revealSeekersOnMap !== undefined) s.revealSeekersOnMap = data.revealSeekersOnMap;
+
+      // Live Location Intelligence (Phase 6)
+      if (data.liveLocationIntelligence !== undefined) {
+        s.liveLocationIntelligence = data.liveLocationIntelligence;
+        this.publishNotice(
+          'HOST_ANNOUNCEMENT',
+          'LOCATION INTELLIGENCE TOGGLED',
+          `Host ${s.liveLocationIntelligence ? 'enabled' : 'disabled'} Live Location Intelligence.`
+        );
       }
 
       if (data.locationRefreshIntervalSec !== undefined) {
         const sec = Math.max(3, Math.min(60, data.locationRefreshIntervalSec));
-        this.state.locationRefreshIntervalSec = sec;
-        if (sec === 3) this.state.locationRefreshTier = 'EASY';
-        else if (sec === 10) this.state.locationRefreshTier = 'NORMAL';
-        else if (sec === 20) this.state.locationRefreshTier = 'HARD';
-        else if (sec === 30) this.state.locationRefreshTier = 'EXTREME';
-        else this.state.locationRefreshTier = 'CUSTOM';
+        s.locationRefreshIntervalSec = sec;
+        if (sec <= 3) s.locationRefreshTier = 'EASY';
+        else if (sec <= 10) s.locationRefreshTier = 'NORMAL';
+        else if (sec <= 20) s.locationRefreshTier = 'HARD';
+        else if (sec <= 30) s.locationRefreshTier = 'EXTREME';
+        else s.locationRefreshTier = 'CUSTOM';
 
-        this.broadcastSystemMessage(`📡 Location refresh interval updated to ${sec}s.`);
+        this.publishNotice(
+          'INFO',
+          'REFRESH INTERVAL MODIFIED',
+          `Host updated location sync interval to ${sec}s (${s.locationRefreshTier}).`
+        );
       }
 
-      if (data.durationMinutes !== undefined) {
-        this.state.durationMinutes = data.durationMinutes;
-        this.state.timeRemainingSec = data.durationMinutes * 60;
+      // Perimeter Geometry & Danger Zone
+      if (data.shape) p.shape = data.shape;
+      if (data.centerLat && data.centerLng) {
+        p.centerLat = data.centerLat;
+        p.centerLng = data.centerLng;
       }
+      if (data.radiusMeters || data.dangerZoneStartRadiusM) {
+        const r = data.radiusMeters || data.dangerZoneStartRadiusM || 500;
+        p.currentRadius = r;
+        s.dangerZoneStartRadiusM = r;
+      }
+      if (data.dangerZoneFinalRadiusM) {
+        p.targetRadius = data.dangerZoneFinalRadiusM;
+        s.dangerZoneFinalRadiusM = data.dangerZoneFinalRadiusM;
+      }
+      if (data.dangerZoneShrinkScheduleSec) {
+        p.shrinkIntervalSec = data.dangerZoneShrinkScheduleSec;
+        s.dangerZoneShrinkScheduleSec = data.dangerZoneShrinkScheduleSec;
+      }
+      if (data.rectWidth) p.rectWidth = data.rectWidth;
+      if (data.rectHeight) p.rectHeight = data.rectHeight;
+      if (data.rectRotation !== undefined) p.rectRotation = data.rectRotation;
+      if (data.polygonPointsJson) p.polygonPointsJson = data.polygonPointsJson;
 
-      if (data.sessionName) {
-        this.state.sessionName = data.sessionName;
-      }
-
-      if (data.centerLat && data.centerLng && data.radiusMeters) {
-        this.state.perimeter.centerLat = data.centerLat;
-        this.state.perimeter.centerLng = data.centerLng;
-        this.state.perimeter.currentRadius = data.radiusMeters;
-        this.state.perimeter.targetRadius = data.radiusMeters;
-      }
+      this.broadcastSystemMessage('⚙️ Host updated match settings.');
     });
 
-    // 2. Host role assignment / team change
+    // 2. Role assignment
     this.onMessage('host:set_player_role', (client, data: { targetUserId: string; role: string }) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (userId !== this.state.hostId) {
         throw new ServerError(403, 'Only host can assign roles');
       }
-      if (this.state.status === GameStatus.ACTIVE) {
-        throw new ServerError(400, 'Cannot change roles while game is active');
+      if (this.state.status === 'ACTIVE' || this.state.status === 'COUNTDOWN') {
+        throw new ServerError(400, 'Cannot change roles while game is in progress');
       }
 
       const target = this.state.players.get(data.targetUserId);
       if (target) {
         target.role = data.role === 'SEEKER' ? 'SEEKER' : 'RUNNER';
+        this.publishNotice('INFO', 'ROLE ASSIGNMENT', `${target.displayName} assigned to ${target.role}s.`);
         this.broadcastSystemMessage(`${target.displayName} reassigned to ${target.role}s.`);
       }
     });
 
-    // 3. Host match start
+    // 3. Match start
     this.onMessage('host:start_match', (client) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (userId !== this.state.hostId) {
         throw new ServerError(403, 'Only host can start the match');
       }
 
-      if (this.state.status !== GameStatus.LOBBY && this.state.status !== GameStatus.PLANNING) {
-        throw new ServerError(400, 'Game is not in lobby state');
+      if (this.state.status !== 'WAITING' && this.state.status !== 'LOBBY' && this.state.status !== 'PLANNING') {
+        throw new ServerError(400, 'Game is already running or completed');
       }
 
-      this.state.status = GameStatus.COUNTDOWN;
+      this.state.status = 'COUNTDOWN';
       this.countdownSeconds = 5;
+      this.publishNotice('GAME_START', 'COUNTDOWN INITIATED', 'Match countdown started. Prepare for deployment.');
       this.broadcastSystemMessage('⏱️ Match starting in 5 seconds...');
     });
 
@@ -487,8 +632,10 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     this.onMessage('host:pause_match', (client) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (userId !== this.state.hostId) return;
-      if (this.state.status === GameStatus.ACTIVE) {
-        this.state.status = GameStatus.PAUSED;
+      if (this.state.status === 'ACTIVE') {
+        this.state.status = 'PAUSED';
+        this.state.pausedAt = Date.now();
+        this.publishNotice('GAME_PAUSE', 'MATCH PAUSED', 'Match suspended by host.');
         this.broadcastSystemMessage('⏸️ Match paused by host.');
       }
     });
@@ -496,8 +643,14 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     this.onMessage('host:resume_match', (client) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (userId !== this.state.hostId) return;
-      if (this.state.status === GameStatus.PAUSED) {
-        this.state.status = GameStatus.ACTIVE;
+      if (this.state.status === 'PAUSED') {
+        this.state.status = 'ACTIVE';
+        if (this.state.pausedAt) {
+          const pausedDurationSec = Math.floor((Date.now() - this.state.pausedAt) / 1000);
+          this.state.totalPausedSec += pausedDurationSec;
+          this.state.pausedAt = 0;
+        }
+        this.publishNotice('GAME_RESUME', 'MATCH RESUMED', 'Match operations resumed.');
         this.broadcastSystemMessage('▶️ Match resumed.');
       }
     });
@@ -506,10 +659,10 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     this.onMessage('host:end_match', (client) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (userId !== this.state.hostId) return;
-      this.finishMatch('DRAW', 'Match ended early by host.');
+      this.finishMatch('DRAW', 'Match terminated early by host command.');
     });
 
-    // 6. Player ready toggle
+    // 6. Ready toggle
     this.onMessage('player:ready', (client, data: { ready?: boolean }) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (!userId) return;
@@ -519,7 +672,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       }
     });
 
-    // 7. Player location update
+    // 7. Player movement & location update (Phase 7)
     this.onMessage('player:location_update', (client, data: {
       latitude: number;
       longitude: number;
@@ -531,6 +684,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       const userId = this.clientUserMap.get(client.sessionId);
       if (!userId) return;
 
+      // Validate coordinate ranges
       if (
         typeof data.latitude !== 'number' ||
         typeof data.longitude !== 'number' ||
@@ -558,7 +712,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       }
     });
 
-    // 8. Chat message
+    // 8. Room-Specific Chat (Phase 8A)
     this.onMessage('chat:send', (client, data: { message: string; targetRole?: string }) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (!userId) return;
@@ -582,7 +736,6 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
         this.state.messages.shift();
       }
 
-      // Synchronize with Socket.IO and persist to PostgreSQL
       void (async () => {
         try {
           const actualPartyId = await resolvePartyId(this.state.sessionId);
@@ -605,16 +758,16 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
              VALUES ($1, $2, $3, $4, $5, NOW())`,
             [msg.id, actualPartyId, this.state.sessionId, userId, msg.message]
           );
-        } catch (err) {
-          logger.warn({ err }, 'Could not persist or broadcast chat message');
-        }
+        } catch {}
       })();
     });
 
-    // 9. Host priority announcement
+    // 9. Host announcement / Notice Board posting (Phase 8B)
     this.onMessage('host:announcement', (client, data: { title: string; body: string }) => {
       const userId = this.clientUserMap.get(client.sessionId);
       if (!userId || userId !== this.state.hostId) return;
+
+      this.publishNotice('HOST_ANNOUNCEMENT', data.title || 'HOST NOTICE', data.body);
 
       const msg = new ChatMessageState();
       msg.id = crypto.randomUUID();
@@ -645,7 +798,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
       })();
     });
 
-    // 10. Catch claim / verification
+    // 10. Catch Claim Verification (Phase 10)
     this.onMessage('catch:claim', (client, data: { targetRunnerId: string }) => {
       const seekerId = this.clientUserMap.get(client.sessionId);
       if (!seekerId) return;
@@ -663,13 +816,18 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
         runner.location.longitude
       );
 
-      // Verify catch proximity (< 15 meters)
-      if (dist <= 15) {
+      const threshold = this.state.settings.catchProximityMeters || 15;
+      if (dist <= threshold) {
         runner.status = 'CAUGHT';
         runner.danger.band = DangerBand.CAUGHT;
+
+        this.publishNotice(
+          'CATCH',
+          'OPERATOR INTERCEPTED',
+          `${runner.displayName} was caught by ${seeker.displayName} (${dist}m proximity).`
+        );
         this.broadcastSystemMessage(`🎯 ${runner.displayName} was caught by ${seeker.displayName}!`);
 
-        // Check if all runners caught
         let remainingRunners = 0;
         for (const p of this.state.players.values()) {
           if ((p.role === 'RUNNER' || p.role === 'HIDER') && p.status === 'ACTIVE') {
@@ -684,7 +842,21 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
     });
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────────────
+  // ── Authoritative Notice Board Publisher (Phase 8B) ─────────────────────────
+  public publishNotice(type: string, title: string, body: string) {
+    const notice = new NoticeBoardEventState();
+    notice.id = crypto.randomUUID();
+    notice.type = type;
+    notice.title = title;
+    notice.body = body;
+    notice.timestamp = Date.now();
+
+    this.state.notices.push(notice);
+    if (this.state.notices.length > 50) {
+      this.state.notices.shift();
+    }
+  }
+
   private broadcastSystemMessage(text: string) {
     const msg = new ChatMessageState();
     msg.id = crypto.randomUUID();
@@ -707,6 +879,7 @@ export class RunAliveRoom extends Room<{ state: GameRoomState }> {
         if (player.isConnected && player.id !== leavingUserId) {
           this.state.hostId = player.id;
           player.isHost = true;
+          this.publishNotice('HOST_ANNOUNCEMENT', 'COMMAND HANDOFF', `${player.displayName} is now Host.`);
           this.broadcastSystemMessage(`👑 ${player.displayName} is now the host.`);
           break;
         }

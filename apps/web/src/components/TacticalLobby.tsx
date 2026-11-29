@@ -72,6 +72,17 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
   const [locationRefreshIntervalSec, setLocationRefreshIntervalSec] = useState<number>(10);
   const [colyseusRoom, setColyseusRoom] = useState<any>(null);
 
+  // Authoritative Match Settings State
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [maxPlayers, setMaxPlayers] = useState(16);
+  const [durationMinutes, setDurationMinutes] = useState(15);
+  const [mapId, setMapId] = useState('CAMPUS_MAIN');
+  const [allowTeamSwitching, setAllowTeamSwitching] = useState(true);
+  const [dangerZoneStartRadiusM, setDangerZoneStartRadiusM] = useState(500);
+  const [dangerZoneFinalRadiusM, setDangerZoneFinalRadiusM] = useState(100);
+  const [dangerZoneShrinkScheduleSec, setDangerZoneShrinkScheduleSec] = useState(120);
+  const [liveLocationIntelligence, setLiveLocationIntelligence] = useState(true);
+
   const effectivePartyId = partyId || party?.id || gameId || '';
   const isHost = party ? party.leaderUserId === currentUserId : initialIsHost;
 
@@ -178,6 +189,18 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
           }
           if (state.locationRefreshTier) {
             setLocationRefreshTier(state.locationRefreshTier);
+          }
+          if (state.settings) {
+            if (state.settings.maxPlayers) setMaxPlayers(state.settings.maxPlayers);
+            if (state.settings.durationMinutes) setDurationMinutes(state.settings.durationMinutes);
+            if (state.settings.mapId) setMapId(state.settings.mapId);
+            if (state.settings.allowTeamSwitching !== undefined) setAllowTeamSwitching(state.settings.allowTeamSwitching);
+            if (state.settings.dangerZoneStartRadiusM) setDangerZoneStartRadiusM(state.settings.dangerZoneStartRadiusM);
+            if (state.settings.dangerZoneFinalRadiusM) setDangerZoneFinalRadiusM(state.settings.dangerZoneFinalRadiusM);
+            if (state.settings.dangerZoneShrinkScheduleSec) setDangerZoneShrinkScheduleSec(state.settings.dangerZoneShrinkScheduleSec);
+            if (state.settings.liveLocationIntelligence !== undefined) setLiveLocationIntelligence(state.settings.liveLocationIntelligence);
+            if (state.settings.lockWhenMatchStarts !== undefined) setLockWhenMatchStarts(state.settings.lockWhenMatchStarts);
+            if (state.settings.revealSeekersOnMap !== undefined) setRevealSeekersOnMap(state.settings.revealSeekersOnMap);
           }
           if (state.status === 'ACTIVE' || state.status === 'COUNTDOWN') {
             onStartMatch(state.sessionId || sessionId);
@@ -510,6 +533,15 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
               <span>Seekers on Radar: {revealSeekersOnMap ? 'VISIBLE' : 'HIDDEN'}</span>
             </button>
 
+            {/* Host Match Settings Modal Trigger */}
+            <button
+              onClick={() => setIsSettingsModalOpen(true)}
+              className="px-3 py-1.5 bg-[#EFF6FF] text-[#2563EB] dark:bg-[#1E3A8A] dark:text-[#93C5FD] border-2 border-[#0F172A] rounded-xl text-xs font-heading font-black shadow-[1.5px_1.5px_0px_#0F172A] active:translate-y-0.5 transition cursor-pointer flex items-center space-x-1.5"
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Host Match Settings</span>
+            </button>
+
             {/* Adjust Perimeter */}
             <button
               onClick={onOpenTacticalMap}
@@ -521,91 +553,6 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
           </div>
         </div>
       )}
-
-      {/* LIVE LOCATION INTELLIGENCE (HOST-CONTROLLED LOCATION REFRESH SYSTEM) */}
-      <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#0F172A] dark:border-[#475569] p-4 rounded-xl shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617]">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="flex items-center space-x-2">
-            <Radio className="w-4 h-4 text-[#2563EB] animate-pulse" />
-            <h3 className="text-sm font-heading font-black text-[#0F172A] dark:text-white uppercase tracking-wider">
-              Live Location Intelligence
-            </h3>
-          </div>
-          <div className="text-xs font-mono font-bold px-2.5 py-1 bg-[#EFF6FF] dark:bg-[#1E3A8A] text-[#2563EB] dark:text-[#93C5FD] rounded-lg border border-[#2563EB]/40 flex items-center space-x-1.5">
-            <span>BROADCAST REFRESH:</span>
-            <span className="text-[#2563EB] dark:text-white underline">{locationRefreshIntervalSec}s</span>
-            <span>({locationRefreshTier})</span>
-          </div>
-        </div>
-        <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mb-3">
-          Control how frequently players' geographical positions are revealed to other participants. Longer intervals create greater uncertainty and make the game harder.
-        </p>
-
-        {/* Selectable difficulty cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {[
-            { tier: 'EASY', label: 'Easy', sec: 3, desc: 'Frequent updates (3s)' },
-            { tier: 'NORMAL', label: 'Normal', sec: 10, desc: 'Balanced gameplay (10s)' },
-            { tier: 'HARD', label: 'Hard', sec: 20, desc: 'Uncertain positions (20s)' },
-            { tier: 'EXTREME', label: 'Extreme', sec: 30, desc: 'Stealth combat (30s)' },
-            { tier: 'CUSTOM', label: 'Custom', sec: locationRefreshIntervalSec, desc: '3–60s slider' },
-          ].map((item) => (
-            <button
-              key={item.tier}
-              type="button"
-              disabled={!isHost}
-              onClick={() => {
-                if (!isHost) return;
-                setLocationRefreshTier(item.tier as any);
-                if (item.tier !== 'CUSTOM') {
-                  setLocationRefreshIntervalSec(item.sec);
-                  if (colyseusRoom) {
-                    colyseusRoom.send('host:update_settings', { locationRefreshIntervalSec: item.sec });
-                  }
-                }
-              }}
-              className={`p-2.5 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between ${
-                locationRefreshTier === item.tier
-                  ? 'border-[#2563EB] bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 shadow-[2px_2px_0px_#2563EB]'
-                  : 'border-[#CBD5E1] dark:border-[#475569] bg-[#FAF8F5] dark:bg-[#0F172A] opacity-80 hover:opacity-100'
-              } ${!isHost ? 'cursor-not-allowed opacity-60' : ''}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-heading font-black text-[#0F172A] dark:text-white">{item.label}</span>
-                <span className="text-[11px] font-mono font-bold text-[#2563EB] dark:text-[#93C5FD]">
-                  {item.tier === 'CUSTOM' ? `${locationRefreshIntervalSec}s` : `${item.sec}s`}
-                </span>
-              </div>
-              <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] mt-1">{item.desc}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Custom interval slider */}
-        {locationRefreshTier === 'CUSTOM' && (
-          <div className="mt-3 pt-3 border-t border-dashed border-[#CBD5E1] dark:border-[#475569] flex items-center space-x-3">
-            <span className="text-xs font-mono font-bold text-[#64748B] dark:text-[#94A3B8] whitespace-nowrap">
-              INTERVAL: {locationRefreshIntervalSec}s
-            </span>
-            <input
-              type="range"
-              min={3}
-              max={60}
-              step={1}
-              value={locationRefreshIntervalSec}
-              disabled={!isHost}
-              onChange={(e) => {
-                const val = Number(e.target.value);
-                setLocationRefreshIntervalSec(val);
-                if (colyseusRoom) {
-                  colyseusRoom.send('host:update_settings', { locationRefreshIntervalSec: val });
-                }
-              }}
-              className="w-full accent-[#2563EB] cursor-pointer"
-            />
-          </div>
-        )}
-      </div>
 
       {/* Main Grid: Teams & Live Communication Panel */}
       <div className="grid lg:grid-cols-3 gap-5">
@@ -868,6 +815,276 @@ export const TacticalLobby: React.FC<TacticalLobbyProps> = React.memo(({
           )}
         </div>
       </div>
+
+      {/* Host Match Settings Modal */}
+      {isSettingsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-[#1E293B] border-2 border-[#0F172A] dark:border-[#475569] rounded-2xl max-w-lg w-full p-6 shadow-[6px_6px_0px_#0F172A] dark:shadow-[6px_6px_0px_#020617] space-y-4">
+            <div className="flex items-center justify-between border-b-2 border-dashed border-[#CBD5E1] dark:border-[#475569] pb-3">
+              <div className="flex items-center space-x-2">
+                <Sliders className="w-5 h-5 text-[#2563EB]" />
+                <h3 className="font-heading font-black text-lg text-[#0F172A] dark:text-white">
+                  MATCH CONFIGURATION
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsSettingsModalOpen(false)}
+                className="text-[#64748B] hover:text-[#0F172A] dark:hover:text-white font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3.5 text-xs font-mono max-h-[60vh] overflow-y-auto pr-1">
+              <div>
+                <label className="block font-heading font-bold text-[#0F172A] dark:text-white mb-1">
+                  MAX OPERATORS ({maxPlayers})
+                </label>
+                <input
+                  type="range"
+                  min={2}
+                  max={50}
+                  step={2}
+                  value={maxPlayers}
+                  disabled={!isHost}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setMaxPlayers(val);
+                    if (colyseusRoom) colyseusRoom.send('host:update_settings', { maxPlayers: val });
+                  }}
+                  className="w-full accent-[#2563EB]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-heading font-bold text-[#0F172A] dark:text-white mb-1">
+                  ROUND DURATION ({durationMinutes} MINS)
+                </label>
+                <input
+                  type="range"
+                  min={5}
+                  max={60}
+                  step={5}
+                  value={durationMinutes}
+                  disabled={!isHost}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setDurationMinutes(val);
+                    if (colyseusRoom) colyseusRoom.send('host:update_settings', { durationMinutes: val });
+                  }}
+                  className="w-full accent-[#2563EB]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-heading font-bold text-[#0F172A] dark:text-white mb-1">
+                  TACTICAL ARENA / MAP SECTOR
+                </label>
+                <select
+                  value={mapId}
+                  disabled={!isHost}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setMapId(val);
+                    if (colyseusRoom) colyseusRoom.send('host:update_settings', { mapId: val });
+                  }}
+                  className="w-full p-2 bg-[#FAF8F5] dark:bg-[#0F172A] border-2 border-[#0F172A] dark:border-[#475569] rounded-xl font-mono text-xs text-[#0F172A] dark:text-white"
+                >
+                  <option value="CAMPUS_MAIN">CAMPUS MAIN QUAD (Default)</option>
+                  <option value="NORTH_QUAD">NORTH RESEARCH COMPLEX</option>
+                  <option value="SOUTH_DORM">SOUTH RESIDENTIAL DISTRICT</option>
+                  <option value="DOWNTOWN">METRO PERIMETER</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <div>
+                  <label className="block font-heading font-bold text-[#0F172A] dark:text-white mb-1">
+                    START ZONE ({dangerZoneStartRadiusM}M)
+                  </label>
+                  <input
+                    type="range"
+                    min={100}
+                    max={2000}
+                    step={50}
+                    value={dangerZoneStartRadiusM}
+                    disabled={!isHost}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setDangerZoneStartRadiusM(val);
+                      if (colyseusRoom) colyseusRoom.send('host:update_settings', { dangerZoneStartRadiusM: val });
+                    }}
+                    className="w-full accent-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-heading font-bold text-[#0F172A] dark:text-white mb-1">
+                    FINAL ZONE ({dangerZoneFinalRadiusM}M)
+                  </label>
+                  <input
+                    type="range"
+                    min={25}
+                    max={500}
+                    step={25}
+                    value={dangerZoneFinalRadiusM}
+                    disabled={!isHost}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setDangerZoneFinalRadiusM(val);
+                      if (colyseusRoom) colyseusRoom.send('host:update_settings', { dangerZoneFinalRadiusM: val });
+                    }}
+                    className="w-full accent-[#2563EB]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-heading font-bold text-[#0F172A] dark:text-white mb-1">
+                  SHRINK CYCLE INTERVAL ({dangerZoneShrinkScheduleSec}S)
+                </label>
+                <input
+                  type="range"
+                  min={30}
+                  max={300}
+                  step={30}
+                  value={dangerZoneShrinkScheduleSec}
+                  disabled={!isHost}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setDangerZoneShrinkScheduleSec(val);
+                    if (colyseusRoom) colyseusRoom.send('host:update_settings', { dangerZoneShrinkScheduleSec: val });
+                  }}
+                  className="w-full accent-[#2563EB]"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-dashed border-[#CBD5E1] dark:border-[#475569]">
+                <div>
+                  <span className="font-heading font-bold text-[#0F172A] dark:text-white block">
+                    Allow Team Switching
+                  </span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                    Players can select or switch between Hider / Seeker
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={allowTeamSwitching}
+                  disabled={!isHost}
+                  onChange={(e) => {
+                    const val = e.target.checked;
+                    setAllowTeamSwitching(val);
+                    if (colyseusRoom) colyseusRoom.send('host:update_settings', { allowTeamSwitching: val });
+                  }}
+                  className="w-4 h-4 accent-[#2563EB]"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <div>
+                  <span className="font-heading font-bold text-[#0F172A] dark:text-white block">
+                    Live Location Intelligence
+                  </span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                    Enable periodic radar updates for seekers and runners
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={liveLocationIntelligence}
+                  disabled={!isHost}
+                  onChange={(e) => {
+                    const val = e.target.checked;
+                    setLiveLocationIntelligence(val);
+                    if (colyseusRoom) colyseusRoom.send('host:update_settings', { liveLocationIntelligence: val });
+                  }}
+                  className="w-4 h-4 accent-[#2563EB]"
+                />
+              </div>
+
+              {/* Host-Only Live Location Refresh Timing Controls */}
+              {liveLocationIntelligence && (
+                <div className="pt-2 border-t border-dashed border-[#CBD5E1] dark:border-[#475569] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-heading font-bold text-[#0F172A] dark:text-white block">
+                        LOCATION REFRESH INTERVAL ({locationRefreshIntervalSec}S • {locationRefreshTier})
+                      </span>
+                      <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                        Controls how frequently player radar positions synchronize across all devices
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {[
+                      { tier: 'EASY', label: 'Easy (3s)', sec: 3 },
+                      { tier: 'NORMAL', label: 'Normal (10s)', sec: 10 },
+                      { tier: 'HARD', label: 'Hard (20s)', sec: 20 },
+                      { tier: 'EXTREME', label: 'Extreme (30s)', sec: 30 },
+                    ].map((item) => (
+                      <button
+                        key={item.tier}
+                        type="button"
+                        disabled={!isHost}
+                        onClick={() => {
+                          if (!isHost) return;
+                          setLocationRefreshTier(item.tier as any);
+                          setLocationRefreshIntervalSec(item.sec);
+                          if (colyseusRoom) {
+                            colyseusRoom.send('host:update_settings', { locationRefreshIntervalSec: item.sec });
+                          }
+                        }}
+                        className={`p-2 rounded-xl border text-center transition cursor-pointer ${
+                          locationRefreshTier === item.tier
+                            ? 'border-[#2563EB] bg-[#EFF6FF] dark:bg-[#1E3A8A] text-[#2563EB] dark:text-white font-bold shadow-sm'
+                            : 'border-[#CBD5E1] dark:border-[#475569] bg-[#FAF8F5] dark:bg-[#0F172A] text-[#64748B] dark:text-[#94A3B8]'
+                        } ${!isHost ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      >
+                        <span className="text-xs font-mono font-bold block">{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom slider */}
+                  <div className="pt-1">
+                    <div className="flex justify-between text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] mb-1">
+                      <span>Custom Refresh Rate:</span>
+                      <span className="font-bold text-[#2563EB]">{locationRefreshIntervalSec}s</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={3}
+                      max={60}
+                      step={1}
+                      value={locationRefreshIntervalSec}
+                      disabled={!isHost}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setLocationRefreshIntervalSec(val);
+                        setLocationRefreshTier('CUSTOM');
+                        if (colyseusRoom) {
+                          colyseusRoom.send('host:update_settings', { locationRefreshIntervalSec: val });
+                        }
+                      }}
+                      className="w-full accent-[#2563EB]"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-3 border-t-2 border-dashed border-[#CBD5E1] dark:border-[#475569] flex justify-end">
+              <button
+                onClick={() => setIsSettingsModalOpen(false)}
+                className="px-4 py-2 comic-btn-green text-xs font-heading font-bold"
+              >
+                Close Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 });

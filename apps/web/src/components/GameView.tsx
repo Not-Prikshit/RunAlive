@@ -32,6 +32,9 @@ import {
   MapPin,
   Volume2,
   VolumeX,
+  Maximize2,
+  Minimize2,
+  Layers,
 } from 'lucide-react';
 
 interface GameViewProps {
@@ -131,6 +134,7 @@ export const GameView: React.FC<GameViewProps> = React.memo(({ gameId, perimeter
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isDangerMeterMinimized, setIsDangerMeterMinimized] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [isMapFullscreen, setIsMapFullscreen] = useState(false);
   const roomRef = useRef<any>(null);
   const [intelIntervalSec, setIntelIntervalSec] = useState<number>(10);
   const [intelTier, setIntelTier] = useState<string>('NORMAL');
@@ -405,7 +409,22 @@ export const GameView: React.FC<GameViewProps> = React.memo(({ gameId, perimeter
           if (newSeekers.length > 0) setSeekers(newSeekers);
           if (newRunners.length > 0) setRunners(newRunners);
 
-          // 5. Host Announcements
+          // 5. Host Announcements & Authoritative System Notices
+          if (state.notices && state.notices.length > 0) {
+            state.notices.forEach((n: any) => {
+              setEvents((prev) => {
+                if (prev.some((e) => e.id === n.id)) return prev;
+                const newEv: MatchNoticeEvent = {
+                  id: n.id,
+                  timestamp: new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                  type: n.type === 'CATCH' ? 'CATCH' : n.type === 'SHRINK' ? 'SHRINK' : n.type === 'CRITICAL' ? 'DANGER' : 'INFO',
+                  message: `${n.title}: ${n.body}`,
+                };
+                return [newEv, ...prev.slice(0, 30)];
+              });
+            });
+          }
+
           if (state.messages && state.messages.length > 0) {
             const last = state.messages[state.messages.length - 1];
             if (last?.isAnnouncement) {
@@ -926,247 +945,253 @@ export const GameView: React.FC<GameViewProps> = React.memo(({ gameId, perimeter
         </div>
       )}
 
-      {/* ── Main Map Canvas Viewport ────────────────────────────────────────── */}
-      <div className="relative flex-1 w-full h-full overflow-hidden">
-        {/* Full Viewport Interactive Vector Map */}
-        <MapplsMap
-          center={[boundary.lat, boundary.lng]}
-          radiusMeters={boundary.radius}
-          dangerZoneRadiusMeters={nextZoneRadiusM}
-          perimeterShape={boundary.shape}
-          rectWidthMeters={boundary.rectWidth || 600}
-          rectHeightMeters={boundary.rectHeight || 600}
-          rectRotationDeg={boundary.rectRotation || 0}
-          polygonPoints={boundary.polygonPoints || []}
-          userPos={userPos}
-          runners={activeRunners}
-          seekers={role === PlayerRole.SEEKER || revealSeekersOnMap ? activeSeekers : []}
-          showLocateButton={true}
-          className="w-full h-full"
-        />
-
-        {/* ── Floating Tactical Notice Board (Expandable Comic Sketchbook Card) ── */}
-        {isNoticeBoardOpen && (
-          <aside className="fixed sm:absolute inset-x-3 sm:inset-x-auto top-14 sm:top-3 sm:right-3 z-40 w-auto sm:w-84 max-h-[calc(100vh-170px)] sm:max-h-[calc(100%-140px)] flex flex-col comic-card bg-white dark:bg-[#1E293B] border-2 sm:border-[2.5px] border-[#18181B] dark:border-[#475569] shadow-[5px_5px_0px_#18181B] dark:shadow-[5px_5px_0px_#020617] rounded-2xl overflow-hidden animate-in fade-in slide-in-from-right-4 duration-150">
-            {/* Notice Board Header */}
-            <div className="bg-[#FAF8F5] dark:bg-[#0F172A] border-b-2 border-[#18181B] dark:border-[#475569] p-3 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-ping" />
-                <h3 className="text-xs font-heading font-black text-[#18181B] dark:text-white uppercase tracking-wider">
-                  Tactical Notice Board
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsNoticeBoardOpen(false)}
-                className="p-1 hover:bg-[#E2E8F0] dark:hover:bg-[#334155] rounded-lg text-xs font-bold text-[#64748B] cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Live Mission Roster Counter Pills */}
-            <div className="grid grid-cols-3 gap-1.5 p-2.5 bg-[#F8FAFC] dark:bg-[#1E293B] border-b border-[#E2E8F0] dark:border-[#334155] text-center text-xs">
-              <div className="bg-[#EFF6FF] dark:bg-[#1E3A8A]/50 border border-[#2563EB] rounded-xl p-1.5">
-                <span className="text-[10px] font-heading font-bold text-[#2563EB] dark:text-[#93C5FD] block uppercase">
-                  ALIVE
-                </span>
-                <span className="text-sm font-mono font-black text-[#2563EB] dark:text-white">
-                  {runnersAliveCount}
-                </span>
-              </div>
-              <div className="bg-[#FEF2F2] dark:bg-[#7F1D1D]/50 border border-[#EF4444] rounded-xl p-1.5">
-                <span className="text-[10px] font-heading font-bold text-[#EF4444] dark:text-[#FCA5A5] block uppercase">
-                  CAUGHT
-                </span>
-                <span className="text-sm font-mono font-black text-[#EF4444] dark:text-white">
-                  {runnersCaughtCount}
-                </span>
-              </div>
-              <div className="bg-[#FEF7E0] dark:bg-[#78350F]/50 border border-[#FBBC04] rounded-xl p-1.5">
-                <span className="text-[10px] font-heading font-bold text-[#B45309] dark:text-[#FDE68A] block uppercase">
-                  HUNTERS
-                </span>
-                <span className="text-sm font-mono font-black text-[#B45309] dark:text-white">
-                  {seekersCount}
-                </span>
-              </div>
-            </div>
-
-            {/* Scrollable Event Feed */}
-            <div className="p-3 overflow-y-auto space-y-2 max-h-48 sm:max-h-56 text-xs">
-              <div className="text-[10px] font-heading font-black text-[#64748B] dark:text-[#94A3B8] uppercase tracking-wider mb-1">
-                Live Match Events
-              </div>
-              {events.map((ev) => (
-                <div
-                  key={ev.id}
-                  className={`p-2 rounded-xl border text-[11px] leading-tight ${
-                    ev.type === 'CATCH'
-                      ? 'bg-[#FEE2E2] text-[#991B1B] border-[#EF4444]'
-                      : ev.type === 'SHRINK'
-                      ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]'
-                      : ev.type === 'DANGER'
-                      ? 'bg-[#FFE4E6] text-[#9F1239] border-[#F43F5E] animate-pulse'
-                      : 'bg-[#F1F5F9] dark:bg-[#0F172A] text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#475569]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[9px] opacity-75 font-mono mb-0.5">
-                    <span>{ev.type}</span>
-                    <span>{ev.timestamp}</span>
+      {/* ── Main Workspace Body (Windowed Tactical Map + Live Operational Panels) ── */}
+      <div className="flex-1 w-full overflow-hidden p-2.5 sm:p-4 flex flex-col min-h-0 bg-[#F1ECE4] dark:bg-[#0B0F17]">
+        {/* Responsive Grid: Left/Center Map Window & Right Intelligence Deck */}
+        <div className="flex-1 w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 min-h-0 overflow-hidden">
+          
+          {/* Main Tactical Map Window (8 Cols on large, full on mobile) */}
+          <div className={`flex flex-col min-h-0 transition-all duration-200 ${
+            isMapFullscreen 
+              ? 'fixed inset-0 z-50 p-2 sm:p-4 bg-black/75 backdrop-blur-xs' 
+              : 'lg:col-span-8 h-full'
+          }`}>
+            <div className="flex-1 flex flex-col comic-card bg-white dark:bg-[#1E293B] border-2 sm:border-[2.5px] border-[#18181B] dark:border-[#475569] shadow-[5px_5px_0px_#18181B] dark:shadow-[5px_5px_0px_#020617] rounded-2xl overflow-hidden min-h-[380px] relative">
+              
+              {/* Map Window Titlebar */}
+              <div className="bg-[#FAF8F5] dark:bg-[#0F172A] border-b-2 border-[#18181B] dark:border-[#475569] px-3 py-2 flex items-center justify-between shrink-0 select-none">
+                <div className="flex items-center space-x-2">
+                  <div className="flex space-x-1.5">
+                    <span className="w-3 h-3 rounded-full bg-[#EA4335] border border-[#18181B] inline-block" />
+                    <span className="w-3 h-3 rounded-full bg-[#FBBC04] border border-[#18181B] inline-block" />
+                    <span className="w-3 h-3 rounded-full bg-[#34A853] border border-[#18181B] inline-block" />
                   </div>
-                  <div className="font-medium">{ev.message}</div>
+                  <span className="text-[#CBD5E1] dark:text-[#334155]">|</span>
+                  <div className="flex items-center space-x-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <h3 className="text-xs font-heading font-black text-[#18181B] dark:text-white uppercase tracking-wider">
+                      SURVEILLANCE RADAR WINDOW
+                    </h3>
+                  </div>
                 </div>
-              ))}
-            </div>
 
-            {/* Perimeter Details Footer */}
-            <div className="p-2.5 bg-[#FAF8F5] dark:bg-[#0F172A] border-t border-[#E2E8F0] dark:border-[#334155] text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8] flex items-center justify-between">
-              <span>Perimeter: {boundary.shape}</span>
-              <span>Radius: {boundary.radius}m</span>
-            </div>
-          </aside>
-        )}
-
-        {/* ── Floating Live Squad Chat Panel ─────────────────────────────────── */}
-        {isChatOpen && (
-          <aside className="fixed sm:absolute inset-x-3 sm:inset-x-auto top-14 sm:top-3 sm:right-3 z-40 w-auto sm:w-96 h-[460px] max-h-[calc(100vh-170px)] sm:max-h-[calc(100%-140px)] flex flex-col comic-card bg-white dark:bg-[#1E293B] border-2 sm:border-[2.5px] border-[#18181B] dark:border-[#475569] shadow-[5px_5px_0px_#18181B] dark:shadow-[5px_5px_0px_#020617] rounded-2xl overflow-hidden animate-in fade-in slide-in-from-right-4 duration-150">
-            <div className="bg-[#FAF8F5] dark:bg-[#0F172A] border-b-2 border-[#18181B] dark:border-[#475569] p-3 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <MessageSquare className="w-4 h-4 text-[#2563EB]" />
-                <h3 className="text-xs font-heading font-black text-[#18181B] dark:text-white uppercase tracking-wider">
-                  Live Squad Comms
-                </h3>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8] hidden sm:inline">
+                    {boundary.shape} • {boundary.radius}M RADIUS
+                  </span>
+                  {/* Fullscreen Window Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setIsMapFullscreen((fs) => !fs)}
+                    className="p-1 sm:px-2 sm:py-1 bg-white dark:bg-[#1E293B] hover:bg-[#F1F5F9] dark:hover:bg-[#334155] border-2 border-[#18181B] dark:border-[#475569] rounded-lg text-xs font-heading font-bold shadow-[1.5px_1.5px_0px_#18181B] dark:shadow-[1.5px_1.5px_0px_#020617] active:translate-y-0.5 transition cursor-pointer flex items-center space-x-1"
+                    title={isMapFullscreen ? "Exit Windowed Maximize" : "Maximize Map Window"}
+                  >
+                    {isMapFullscreen ? (
+                      <>
+                        <Minimize2 className="w-3 h-3" />
+                        <span className="hidden sm:inline text-[10px]">RESTORE</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-3 h-3" />
+                        <span className="hidden sm:inline text-[10px]">MAXIMIZE</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-              <button
-                onClick={() => setIsChatOpen(false)}
-                className="p-1 hover:bg-[#E2E8F0] dark:hover:bg-[#334155] rounded-lg text-xs font-bold text-[#64748B] cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="flex-1 overflow-hidden">
-              <PartyCommunicationPanel
-                partyId={gameId}
-                currentUserId={currentUserId || ''}
-                isHost={role === PlayerRole.HOST}
-                matchId={gameId}
-                className="h-full border-none shadow-none"
-              />
-            </div>
-          </aside>
-        )}
 
-        {/* ── Bottom Floating Tactical HUD Dock ──────────────────────────────── */}
-        <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-30 pointer-events-none">
-          <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 pointer-events-auto">
-            {/* Left: Dynamic Danger Meter (For Runners) or Proximity Tracker (For Seekers) */}
-            <div className="w-full sm:w-auto flex-1 comic-card bg-white dark:bg-[#1E293B] border-2 border-[#18181B] dark:border-[#475569] p-2.5 sm:p-3.5 shadow-[4px_4px_0px_#18181B] dark:shadow-[4px_4px_0px_#020617] rounded-2xl flex flex-col justify-center transition-all">
-              {role === PlayerRole.RUNNER ? (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-heading font-black text-[#18181B] dark:text-white uppercase tracking-wider flex items-center space-x-1.5">
-                      <ShieldAlert className="w-3.5 h-3.5 text-[#EA4335]" />
-                      <span>HUNTER DANGER METER</span>
-                    </span>
-                    <div className="flex items-center space-x-1.5">
-                      <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                          danger.band === DangerBand.CRITICAL
-                            ? 'bg-[#FEE2E2] text-[#EF4444] border-[#EF4444] animate-bounce'
-                            : danger.band === DangerBand.HIGH
-                            ? 'bg-[#FEF2F2] text-[#DC2626] border-[#DC2626]'
-                            : danger.band === DangerBand.MEDIUM
-                            ? 'bg-[#FEF7E0] text-[#D97706] border-[#D97706]'
-                            : 'bg-[#F0FDF4] text-[#16A34A] border-[#16A34A]'
-                        }`}
-                      >
-                        {danger.band} • {nearestSeekerDist !== null ? `${nearestSeekerDist}m AWAY` : 'CLEAR'}
+              {/* Contained Leaflet Map Container */}
+              <div className="relative flex-1 w-full h-full min-h-0 overflow-hidden">
+                <MapplsMap
+                  center={[boundary.lat, boundary.lng]}
+                  radiusMeters={boundary.radius}
+                  dangerZoneRadiusMeters={nextZoneRadiusM}
+                  perimeterShape={boundary.shape}
+                  rectWidthMeters={boundary.rectWidth || 600}
+                  rectHeightMeters={boundary.rectHeight || 600}
+                  rectRotationDeg={boundary.rectRotation || 0}
+                  polygonPoints={boundary.polygonPoints || []}
+                  userPos={userPos}
+                  runners={activeRunners}
+                  seekers={role === PlayerRole.SEEKER || revealSeekersOnMap ? activeSeekers : []}
+                  showLocateButton={true}
+                  className="w-full h-full border-none shadow-none rounded-none"
+                />
+              </div>
+
+              {/* Bottom In-Window Tactical Radar Status Bar */}
+              <div className="bg-[#FAF8F5] dark:bg-[#0F172A] border-t-2 border-[#18181B] dark:border-[#475569] p-2.5 sm:p-3 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+                <div className="w-full sm:w-auto flex-1">
+                  {role === PlayerRole.RUNNER ? (
+                    <div className="flex items-center justify-between sm:justify-start space-x-3">
+                      <div className="flex items-center space-x-1.5 text-xs font-heading font-black text-[#18181B] dark:text-white">
+                        <ShieldAlert className="w-4 h-4 text-[#EA4335]" />
+                        <span>HUNTER PROXIMITY:</span>
+                      </div>
+                      <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
+                        danger.band === DangerBand.CRITICAL
+                          ? 'bg-[#FEE2E2] text-[#EF4444] border-[#EF4444] animate-bounce'
+                          : danger.band === DangerBand.HIGH
+                          ? 'bg-[#FEF2F2] text-[#DC2626] border-[#DC2626]'
+                          : danger.band === DangerBand.MEDIUM
+                          ? 'bg-[#FEF7E0] text-[#D97706] border-[#D97706]'
+                          : 'bg-[#F0FDF4] text-[#16A34A] border-[#16A34A]'
+                      }`}>
+                        {danger.band} {nearestSeekerDist !== null ? `(${nearestSeekerDist}m)` : '(CLEAR)'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsDangerMeterMinimized((m) => !m)}
-                        className="p-1 hover:bg-[#F1F5F9] dark:hover:bg-[#334155] rounded-md text-[#64748B] dark:text-[#94A3B8] transition cursor-pointer"
-                        title={isDangerMeterMinimized ? "Expand Danger Meter" : "Minimize Danger Meter"}
-                      >
-                        {isDangerMeterMinimized ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      </button>
                     </div>
-                  </div>
-                  {!isDangerMeterMinimized && (
-                    <DangerMeter
-                      band={danger.band}
-                      level={danger.level}
-                      distance={nearestSeekerDist ?? undefined}
-                      isOutsideZone={isOutsideZone}
-                      distanceToZoneM={distanceToBoundaryM}
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-heading font-black text-[#18181B] dark:text-white uppercase tracking-wider flex items-center space-x-1.5">
-                      <Crosshair className="w-3.5 h-3.5 text-[#2563EB]" />
-                      <span>HUNTER RADAR TARGETING</span>
-                    </span>
-                    <div className="flex items-center space-x-1.5">
-                      <span className="text-[10px] font-mono font-bold text-[#2563EB]">
+                  ) : (
+                    <div className="flex items-center justify-between sm:justify-start space-x-3">
+                      <div className="flex items-center space-x-1.5 text-xs font-heading font-black text-[#18181B] dark:text-white">
+                        <Crosshair className="w-4 h-4 text-[#2563EB]" />
+                        <span>RADAR SCAN:</span>
+                      </div>
+                      <span className="text-[11px] font-mono font-bold text-[#2563EB]">
                         {nearestRunnerDist !== null ? `NEAREST HIDER: ${nearestRunnerDist}m` : 'SCANNING AIRSPACE...'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsDangerMeterMinimized((m) => !m)}
-                        className="p-1 hover:bg-[#F1F5F9] dark:hover:bg-[#334155] rounded-md text-[#64748B] dark:text-[#94A3B8] transition cursor-pointer"
-                        title={isDangerMeterMinimized ? "Expand Radar" : "Minimize Radar"}
-                      >
-                        {isDangerMeterMinimized ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-                  {!isDangerMeterMinimized && (
-                    <div className="w-full bg-[#E2E8F0] dark:bg-[#334155] h-3.5 rounded-full overflow-hidden border border-[#18181B]">
-                      <div
-                        className="h-full bg-gradient-to-r from-[#2563EB] to-[#EA4335] transition-all duration-300"
-                        style={{
-                          width: `${
-                            nearestRunnerDist !== null
-                              ? Math.min(100, Math.max(10, Math.round((1 - nearestRunnerDist / 200) * 100)))
-                              : 10
-                          }%`,
-                        }}
-                      />
                     </div>
                   )}
+                </div>
+
+                {/* Right controls */}
+                <div className="w-full sm:w-auto flex items-center justify-end space-x-2">
+                  {role === PlayerRole.SEEKER && (
+                    <button
+                      onClick={() => handleSeekerRequestCapture(runners[0]?.id || 'runner-target-id')}
+                      disabled={nearestRunnerDist !== null && nearestRunnerDist > 25}
+                      className={`px-3 py-1.5 rounded-xl border-2 border-[#18181B] text-xs font-heading font-black shadow-[2px_2px_0px_#18181B] active:translate-y-0.5 transition cursor-pointer flex items-center space-x-1.5 ${
+                        nearestRunnerDist !== null && nearestRunnerDist <= 15
+                          ? 'bg-[#EA4335] text-white animate-pulse'
+                          : 'bg-[#FBBC04] text-[#18181B]'
+                      }`}
+                    >
+                      <Crosshair className="w-3.5 h-3.5 stroke-[3]" />
+                      <span>TAG RUNNER (10M)</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => setRole((r) => (r === PlayerRole.RUNNER ? PlayerRole.SEEKER : PlayerRole.RUNNER))}
+                    className="px-2.5 py-1.5 bg-white dark:bg-[#1E293B] hover:bg-[#F1F5F9] border-2 border-[#18181B] dark:border-[#475569] text-[#18181B] dark:text-white rounded-xl text-xs font-heading font-bold shadow-[1.5px_1.5px_0px_#18181B] active:translate-y-0.5 transition cursor-pointer"
+                    title="Switch role"
+                  >
+                    ROLE: {role === PlayerRole.RUNNER ? 'HIDER' : 'SEEKER'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Side Intelligence Panel (4 Cols on large) - Dedicated for Roster, Danger & Comms */}
+          <div className="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+            
+            {/* Danger Meter Window Card */}
+            <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#18181B] dark:border-[#475569] p-3.5 shadow-[4px_4px_0px_#18181B] dark:shadow-[4px_4px_0px_#020617] rounded-2xl shrink-0">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-heading font-black text-[#18181B] dark:text-white uppercase flex items-center space-x-1.5">
+                  <ShieldAlert className="w-4 h-4 text-[#EA4335]" />
+                  <span>{role === PlayerRole.RUNNER ? 'HUNTER DANGER METER' : 'TARGET TRACKER'}</span>
+                </span>
+                <span className="text-[10px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8]">
+                  ZONE: {boundary.radius}m
+                </span>
+              </div>
+              {role === PlayerRole.RUNNER ? (
+                <DangerMeter
+                  band={danger.band}
+                  level={danger.level}
+                  distance={nearestSeekerDist ?? undefined}
+                  isOutsideZone={isOutsideZone}
+                  distanceToZoneM={distanceToBoundaryM}
+                />
+              ) : (
+                <div className="space-y-2">
+                  <div className="w-full bg-[#E2E8F0] dark:bg-[#334155] h-4 rounded-full overflow-hidden border border-[#18181B]">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#2563EB] to-[#EA4335] transition-all duration-300"
+                      style={{
+                        width: `${
+                          nearestRunnerDist !== null
+                            ? Math.min(100, Math.max(10, Math.round((1 - nearestRunnerDist / 200) * 100)))
+                            : 10
+                        }%`,
+                      }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[10px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8]">
+                    <span>FAR (&gt;100m)</span>
+                    <span className="text-[#EA4335]">CAPTURE DISTANCE (&le;15m)</span>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Right: Action Buttons (Seeker Tag Button or Perspective Toggle) */}
-            <div className="w-full sm:w-auto flex items-center gap-2">
-              {role === PlayerRole.SEEKER && (
-                <button
-                  onClick={() => handleSeekerRequestCapture(runners[0]?.id || 'runner-target-id')}
-                  disabled={nearestRunnerDist !== null && nearestRunnerDist > 25}
-                  className={`w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-xl border-2 border-[#18181B] text-xs font-heading font-black shadow-[3px_3px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition cursor-pointer flex items-center justify-center space-x-2 ${
-                    nearestRunnerDist !== null && nearestRunnerDist <= 15
-                      ? 'bg-[#EA4335] hover:bg-[#DC2626] text-white animate-pulse'
-                      : 'bg-[#FBBC04] text-[#18181B]'
-                  }`}
-                >
-                  <Crosshair className="w-4 h-4 stroke-[3]" />
-                  <span>TAG RUNNER (10M PROXIMITY)</span>
-                </button>
-              )}
+            {/* Squad Notice Board & Live Mission Events */}
+            <div className="flex-1 comic-card bg-white dark:bg-[#1E293B] border-2 border-[#18181B] dark:border-[#475569] p-3.5 shadow-[4px_4px_0px_#18181B] dark:shadow-[4px_4px_0px_#020617] rounded-2xl flex flex-col min-h-[220px] overflow-hidden">
+              <div className="flex items-center justify-between border-b-2 border-dashed border-[#CBD5E1] dark:border-[#475569] pb-2 mb-2.5">
+                <div className="flex items-center space-x-2">
+                  <Users className="w-4 h-4 text-[#FBBC04]" />
+                  <h3 className="text-xs font-heading font-black text-[#18181B] dark:text-white uppercase">
+                    TACTICAL NOTICE BOARD
+                  </h3>
+                </div>
+                <div className="flex items-center space-x-1.5 text-[10px] font-mono">
+                  <span className="bg-[#EFF6FF] text-[#2563EB] px-2 py-0.5 rounded font-bold border border-[#2563EB]">
+                    {runnersAliveCount} ALIVE
+                  </span>
+                  <span className="bg-[#FEE2E2] text-[#EF4444] px-2 py-0.5 rounded font-bold border border-[#EF4444]">
+                    {runnersCaughtCount} CAUGHT
+                  </span>
+                </div>
+              </div>
 
-              {/* Quick Perspective Toggle (Hider vs Seeker test) */}
-              <button
-                onClick={() => setRole((r) => (r === PlayerRole.RUNNER ? PlayerRole.SEEKER : PlayerRole.RUNNER))}
-                className="px-3 py-3 sm:py-3.5 bg-white dark:bg-[#1E293B] hover:bg-[#F1F5F9] border-2 border-[#18181B] dark:border-[#475569] text-[#18181B] dark:text-white rounded-xl text-xs font-heading font-bold shadow-[2px_2px_0px_#18181B] active:translate-x-0.5 active:translate-y-0.5 transition cursor-pointer whitespace-nowrap"
-                title="Switch test perspective"
-              >
-                SWAP: {role === PlayerRole.RUNNER ? 'SEEKER' : 'HIDER'}
-              </button>
+              {/* Notice Log Entries */}
+              <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs">
+                {events.slice(0, 15).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className={`p-2 rounded-xl border text-[11px] leading-tight ${
+                      ev.type === 'CATCH'
+                        ? 'bg-[#FEE2E2] text-[#991B1B] border-[#EF4444]'
+                        : ev.type === 'SHRINK'
+                        ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]'
+                        : ev.type === 'DANGER'
+                        ? 'bg-[#FFE4E6] text-[#9F1239] border-[#F43F5E]'
+                        : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#475569]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[9px] opacity-75 font-mono mb-0.5">
+                      <span className="font-bold">{ev.type}</span>
+                      <span>{ev.timestamp}</span>
+                    </div>
+                    <div className="font-medium">{ev.message}</div>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {/* Chat Drawer Trigger or Collapsible Panel */}
+            {isChatOpen && (
+              <div className="comic-card bg-white dark:bg-[#1E293B] border-2 border-[#18181B] dark:border-[#475569] p-3 shadow-[4px_4px_0px_#18181B] rounded-2xl h-[280px] flex flex-col shrink-0">
+                <div className="flex items-center justify-between pb-2 border-b border-[#CBD5E1] dark:border-[#475569] mb-2">
+                  <span className="text-xs font-heading font-black text-[#18181B] dark:text-white flex items-center space-x-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <span>SQUAD COMMUNICATIONS</span>
+                  </span>
+                  <button onClick={() => setIsChatOpen(false)} className="text-xs font-bold text-[#64748B]">✕</button>
+                </div>
+                <div className="flex-1 overflow-hidden">
+                  <PartyCommunicationPanel
+                    partyId={gameId}
+                    currentUserId={currentUserId || ''}
+                    isHost={role === PlayerRole.HOST}
+                    matchId={gameId}
+                    className="h-full border-none shadow-none"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1190,7 +1215,17 @@ export const GameView: React.FC<GameViewProps> = React.memo(({ gameId, perimeter
                 STAY IN MATCH
               </button>
               <button
-                onClick={onExit}
+                type="button"
+                onClick={() => {
+                  setShowExitConfirm(false);
+                  if (roomRef.current) {
+                    try {
+                      roomRef.current.leave(true);
+                    } catch {}
+                    roomRef.current = null;
+                  }
+                  onExit();
+                }}
                 className="py-2.5 bg-[#EA4335] hover:bg-[#DC2626] border-2 border-[#18181B] rounded-xl text-xs font-heading font-bold text-white shadow-[2px_2px_0px_#18181B] cursor-pointer"
               >
                 CONFIRM EXIT

@@ -44,7 +44,9 @@ class ColyseusManager {
     radiusMeters?: number;
   }): Promise<Room<any>> {
     const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') || '' : '';
-    const userJson = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
+    const userJson = typeof window !== 'undefined' 
+      ? localStorage.getItem('runalive_user') || localStorage.getItem('user')
+      : null;
     let displayName = 'Operative';
     let userId = '';
 

@@ -91,10 +91,17 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
       if (
         msg.partyId === partyId ||
         (matchId && msg.matchId === matchId) ||
-        msg.matchId === partyId
+        msg.matchId === partyId ||
+        !msg.partyId // broadcast to all
       ) {
         setMessages((prev) => {
-          if (prev.some((m) => m.id === msg.id)) return prev;
+          // Replace matching optimistic message or skip if already present
+          const existingIdx = prev.findIndex((m) => m.id === msg.id || (m.id.startsWith('opt-') && m.message === msg.message && m.senderUserId === msg.senderUserId));
+          if (existingIdx !== -1) {
+            const next = [...prev];
+            next[existingIdx] = msg;
+            return next;
+          }
           return [...prev, msg];
         });
         if (activeTab !== 'CHAT') {
@@ -107,7 +114,8 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
       if (
         ann.partyId === partyId ||
         (matchId && ann.matchId === matchId) ||
-        ann.matchId === partyId
+        ann.matchId === partyId ||
+        !ann.partyId
       ) {
         setAnnouncements((prev) => {
           if (prev.some((a) => a.id === ann.id)) return prev;
@@ -148,6 +156,31 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
           });
           if (newMsgs.length === 0) return prev;
           return [...prev, ...newMsgs];
+        });
+      }
+
+      // Synchronize authoritative system notices to announcements tab
+      if (state.notices && state.notices.length > 0) {
+        setAnnouncements((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id));
+          const newNotices: PartyAnnouncement[] = [];
+          state.notices.forEach((n: any) => {
+            if (n.id && !existingIds.has(n.id)) {
+              newNotices.push({
+                id: n.id,
+                partyId: partyId,
+                matchId: matchId || partyId,
+                authorUserId: 'system',
+                authorDisplayName: 'SYSTEM / ' + (n.type || 'NOTICE'),
+                title: n.title,
+                content: n.body,
+                createdAt: new Date(n.timestamp).toISOString(),
+                priority: n.type === 'CRITICAL' || n.type === 'ELIMINATION' ? 'URGENT' : 'NORMAL',
+              } as any);
+            }
+          });
+          if (newNotices.length === 0) return prev;
+          return [...prev, ...newNotices];
         });
       }
     };
@@ -211,7 +244,15 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
         room.send('chat:send', { message: clean });
       }
 
-      // 2. Persistent REST & Socket.IO sync
+      // 2. Direct Socket.IO fallback emission
+      const socket = connectSocket();
+      socket.emit('party:chat', {
+        partyId,
+        matchId: matchId || partyId,
+        message: clean,
+      });
+
+      // 3. Persistent REST & Socket.IO sync
       const res = await api.post<{ chat: PartyChatMessage }>(`/parties/${partyId}/chat`, {
         message: clean,
         matchId: matchId || partyId,
@@ -244,7 +285,16 @@ export const PartyCommunicationPanel: React.FC<PartyCommunicationPanelProps> = (
         room.send('host:announcement', { title: 'COMMAND', body: clean });
       }
 
-      // 2. Persistent REST & Socket.IO sync
+      // 2. Direct Socket.IO fallback emission
+      const socket = connectSocket();
+      socket.emit('party:announce', {
+        partyId,
+        matchId: matchId || partyId,
+        message: clean,
+        type: 'HOST',
+      });
+
+      // 3. Persistent REST & Socket.IO sync
       const res = await api.post<{ announcement: PartyAnnouncement }>(`/parties/${partyId}/announcements`, {
         message: clean,
         type: 'HOST',

@@ -170,6 +170,34 @@ export function createSocketServer(httpServer: HttpServer): SocketServer {
       }
     });
 
+    // party:chat direct socket relay
+    socket.on('party:chat', async (payload: { partyId: string; matchId?: string; message: string }) => {
+      try {
+        const partyId = payload?.partyId;
+        const clean = payload?.message?.trim();
+        if (!partyId || !clean) return;
+
+        const { postChatMessage } = await import('../modules/parties/parties.service.js');
+        await postChatMessage(partyId, s.userId, clean, payload.matchId);
+      } catch (err) {
+        logger.error({ err, userId: s.userId }, 'Error in party:chat socket handler');
+      }
+    });
+
+    // party:announce direct socket relay
+    socket.on('party:announce', async (payload: { partyId: string; matchId?: string; message: string; type?: any }) => {
+      try {
+        const partyId = payload?.partyId;
+        const clean = payload?.message?.trim();
+        if (!partyId || !clean) return;
+
+        const { postAnnouncement } = await import('../modules/parties/parties.service.js');
+        await postAnnouncement(partyId, s.userId, clean, payload.type || 'HOST', {}, payload.matchId);
+      } catch (err) {
+        logger.error({ err, userId: s.userId }, 'Error in party:announce socket handler');
+      }
+    });
+
     // game:sync handler
     socket.on('game:sync', async (_payload: { knownStateVersion: number; gameId: string }, ack) => {
       try {
